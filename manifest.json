@@ -1,0 +1,123 @@
+{
+  "claim_type": "partial_result",
+  "file_count": 29,
+  "files": {
+    ".gitignore": {
+      "bytes": 50,
+      "sha256": "77a6cb5d9d9d61e3313bdd0bc900af8c8440fe892ef637ddcf86e20d31675604"
+    },
+    "LICENSE": {
+      "bytes": 239,
+      "sha256": "4e44f4eea6c25a6ee9898d94f5fa84c98223cad6148d5af8adad3a60c69b1809"
+    },
+    "README.md": {
+      "bytes": 3753,
+      "sha256": "f742c1763b94f2e2a0e5c1c703b89f7198d86e508210d6d8a50af84cc11f8680"
+    },
+    "check_output.txt": {
+      "bytes": 989,
+      "sha256": "4ebb0fecd06d70b3927492656a9fad8b1bbf5d959219e1cdf994535eaeefc5d6"
+    },
+    "data/raw/cmb_compressed_desi_dr2.json": {
+      "bytes": 725,
+      "sha256": "766e3e8c3161beafc89f998c7e2f5ac418ef0ceee108795be9f2ac6d4689d3ae"
+    },
+    "data/raw/desi_dr1_bao_cov.txt": {
+      "bytes": 2170,
+      "sha256": "bbafa9074b51cf1a45e0d10e4f37db8c0e80a5d1d1788857abb7fc49fb21abcc"
+    },
+    "data/raw/desi_dr1_bao_mean.txt": {
+      "bytes": 376,
+      "sha256": "dd2873a0b88459a491af3c0c0307ba059f62df9211d5b976760f310565a1be68"
+    },
+    "data/raw/desi_dr2_bao_cov.txt": {
+      "bytes": 2547,
+      "sha256": "252a143274c8a07c78694c119617d36594f6d7965d00319ca611c6ffb886e509"
+    },
+    "data/raw/desi_dr2_bao_mean.txt": {
+      "bytes": 472,
+      "sha256": "9ac154ab583ce759c0f7eef3c978c7c70a6ead2d18774caceadf1a350a640585"
+    },
+    "data/raw/union3_cov.txt": {
+      "bytes": 9199,
+      "sha256": "64c79abd24bf5154bc1e38ad0c031e31dd6247cdcc5ca930829698169809a146"
+    },
+    "data/raw/union3_lc.txt": {
+      "bytes": 1556,
+      "sha256": "a840fe71c606bda11b869dbfcacc21c0199a5dc393f3790d10a7b58de97deae7"
+    },
+    "data/theorem_1_pv_analysis.json": {
+      "bytes": 8816,
+      "sha256": "839cff6e266bd461ee314059cdf293da2c3da01a7db95d85e684957d177749ff"
+    },
+    "data/theorem_2_koy25_audit.json": {
+      "bytes": 10980,
+      "sha256": "0a5b3e796b6a1a5eeae7a299b70e753bc0644a5e815e99504b9704a96c50f143"
+    },
+    "data/theorem_3_alpha_attractor_ode.json": {
+      "bytes": 12919,
+      "sha256": "478c60d5b385de1da1450cc5a8758789f6056e8df9e9d61c0984cba61e1122d3"
+    },
+    "data/theorem_4_trilemma_nonflat_logqi.json": {
+      "bytes": 9281,
+      "sha256": "9ae101658fdf88a61e877004e404e8fa79a0856082255d16d92e2799ce0e0058"
+    },
+    "data/theorem_5_literature_audit.json": {
+      "bytes": 10561,
+      "sha256": "24c2188d4b61ef4ac96ca336446d8addbc124679b9903bd87482851b2ab4e298"
+    },
+    "data/theorem_6_cpp_crosscheck.json": {
+      "bytes": 1939,
+      "sha256": "5e1cce4b6c3d59da9746726472ce8c88b4bbd255ba066032ccc97d71693291fd"
+    },
+    "log.md": {
+      "bytes": 4698,
+      "sha256": "a27747833cdce2ee9330a4e11f8682cb4d81eab90b78119062f59779793ae0ce"
+    },
+    "proof.md": {
+      "bytes": 24289,
+      "sha256": "37850a2677e924e393156d050a000192b51f62a3c11ae0b7eb9b201d63119c87"
+    },
+    "scripts/audit_literature.py": {
+      "bytes": 16015,
+      "sha256": "1cebcdd1c59fcb91d36c0f05af49057444663fbe7aacf9f03d2a6ad7af8feb31"
+    },
+    "scripts/check_all.py": {
+      "bytes": 20831,
+      "sha256": "c79b11f2988a687d4d35887089762bec0eac08f5594cee379ea34befd2f4a824"
+    },
+    "scripts/cosmo_lik.py": {
+      "bytes": 12751,
+      "sha256": "c967e9cd50f36c77c7963915bb2373606fa27c95de66ca3573f2adedefd788c9"
+    },
+    "scripts/crosscheck.cpp": {
+      "bytes": 9927,
+      "sha256": "07dfee53605578295abdaadcbe2efc0e095be7043a21346372ebd9f494b99fcc"
+    },
+    "scripts/prove_theorem_1.py": {
+      "bytes": 35776,
+      "sha256": "cec9095e39b485cef8086b37b8e26c56178b1e1570207a7601e209ebf00f34e1"
+    },
+    "scripts/prove_theorem_2.py": {
+      "bytes": 19123,
+      "sha256": "0ea33c29ec2807cce9d697f4ac883c26a1c2231cd55d3974926a3d667c9514f4"
+    },
+    "scripts/prove_theorem_3.py": {
+      "bytes": 18376,
+      "sha256": "49c96c3f9b95a96fbfaf332ccf640662c8d50aa2aeec1a1f127b0df96ac5b8bc"
+    },
+    "scripts/prove_theorem_4.py": {
+      "bytes": 17550,
+      "sha256": "bd289506e5553f38c3ef076423248bd075e004c2d0cadd8093512f8c49e423cf"
+    },
+    "trace/events.jsonl": {
+      "bytes": 3950,
+      "sha256": "6569116cae5dd6e815313e3788dcf0c9ec84328a8004f7ec4286e9ddd72f6daa"
+    },
+    "verify.sh": {
+      "bytes": 437,
+      "sha256": "12b8db365f26283a8b6b76353668fddcdb2c33c87456cdb5e69dfa58c54a27e5"
+    }
+  },
+  "problem": "PC-000111"
+}

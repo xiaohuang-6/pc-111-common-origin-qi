@@ -1,0 +1,41 @@
+{
+  "source": "arXiv:2503.14738 Eqs. (eq:CMB_compression_mean) and (eq:CMB_compression_cov) (CamSpec early-Universe compression)",
+  "params": [
+    "theta_star",
+    "omega_b",
+    "omega_bc"
+  ],
+  "mean": [
+    0.01041,
+    0.02223,
+    0.14208
+  ],
+  "cov_scale": 1e-09,
+  "cov_unscaled": [
+    [
+      0.006621,
+      0.12444,
+      -1.1929
+    ],
+    [
+      0.12444,
+      21.344,
+      -94.001
+    ],
+    [
+      -1.1929,
+      -94.001,
+      1488.4
+    ]
+  ],
+  "rd_formula_2503_14738": {
+    "source": "arXiv:2503.14738 Eq. (eqn:rdformula) (Brieden et al. 2022)",
+    "rd0_Mpc": 147.05,
+    "wb0": 0.02236,
+    "wbc0": 0.1432,
+    "Neff0": 3.04,
+    "exp_wb": -0.13,
+    "exp_wbc": -0.23,
+    "exp_Neff": -0.1
+  }
+}
