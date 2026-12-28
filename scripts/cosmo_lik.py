@@ -26,7 +26,8 @@ OMEGA_GAMMA = 2.47297533e-5 * (T_CMB / 2.7255) ** 4
 OMEGA_NU_MASS = 0.06 / 93.14
 OMEGA_R_TOT = OMEGA_GAMMA * (1.0 + 0.22710731766 * N_EFF)
 OMEGA_R_2MASSLESS = OMEGA_GAMMA * (1.0 + 0.22710731766 * (N_EFF * 2.0 / 3.0))
-OMEGA_NU_1REL = OMEGA_GAMMA * 0.22710731766 * (N_EFF / 3.0)
+OMEGA_NU_UNIT = OMEGA_GAMMA * 0.22710731766
+OMEGA_NU_1REL = OMEGA_NU_UNIT * (N_EFF / 3.0)
 A_NR_0P06EV = 3.1513 * 1.67638e-4 / 0.06
 Z_STAR_RECFAST_SHIFT = -1.93
 
@@ -93,8 +94,8 @@ def _e_nu_mass(z, h2):
     return (OMEGA_NU_1REL / h2) * np.sqrt(1.0 + (a / A_NR_0P06EV) ** 2) * (1.0 + z) ** 4
 
 
-def _rd_brieden(wb: float, wbc: float) -> float:
-    return 147.05 * (wb / 0.02236) ** (-0.13) * (wbc / 0.1432) ** (-0.23) * (N_EFF / 3.04) ** (-0.1)
+def _rd_brieden(wb: float, wbc: float, neff: float = N_EFF) -> float:
+    return 147.05 * (wb / 0.02236) ** (-0.13) * (wbc / 0.1432) ** (-0.23) * (neff / 3.04) ** (-0.1)
 
 
 def _z_star_hs96(wb: float, wm: float) -> float:
@@ -103,15 +104,16 @@ def _z_star_hs96(wb: float, wm: float) -> float:
     return 1048.0 * (1.0 + 0.00124 * wb ** (-0.738)) * (1.0 + g1 * wm ** g2) + Z_STAR_RECFAST_SHIFT
 
 
-def _rs_star(wb: float, wm: float, z_star: float) -> float:
+def _rs_star(wb: float, wm: float, z_star: float, dneff_extra: float = 0.0) -> float:
     a_s = 1.0 / (1.0 + z_star)
     a = a_s * GLH_U
     # c_s(a)/c = 1/sqrt(3*(1 + R_b*a)), R_b = 3*wb/(4*omega_gamma)
     rb = 3.0 * wb / (4.0 * OMEGA_GAMMA)
     cs = 1.0 / np.sqrt(3.0 * (1.0 + rb * a))
     # H(a)*a^2 / H0*h = sqrt(omega_r + omega_m*a) (ignoring negligible DE at z > 1090)
-    # Using 2 massless + 1 massive neutrino (or total radiation for z >= z_star)
-    e_a2 = np.sqrt(OMEGA_R_2MASSLESS + OMEGA_NU_1REL * np.sqrt(1.0 + (a / A_NR_0P06EV) ** 2) + (wm - OMEGA_NU_MASS) * a)
+    # Using 2 massless + 1 massive neutrino + optional extra massless radiation (e.g., GW dneff_extra)
+    wr_2m = OMEGA_R_2MASSLESS + dneff_extra * OMEGA_NU_UNIT
+    e_a2 = np.sqrt(wr_2m + OMEGA_NU_1REL * np.sqrt(1.0 + (a / A_NR_0P06EV) ** 2) + (wm - OMEGA_NU_MASS) * a)
     integrand = cs / e_a2
     return (C_KM_S / 100.0) * a_s * float(np.sum(GLH_W * integrand))
 
@@ -121,43 +123,45 @@ def _f_de_cpl(z, w0: float, wa: float):
     return (1.0 + z) ** (3.0 * (1.0 + w0 + wa)) * np.exp(-3.0 * wa * (1.0 - a))
 
 
-def e_cpl(z, om: float, w0: float, wa: float, wr: float, h: float):
+def e_cpl(z, om: float, w0: float, wa: float, wr: float, h: float, dneff_extra: float = 0.0):
     h2 = h * h
     om_de = 1.0 - om - wr
     om_cb = om - OMEGA_NU_MASS / h2
+    wr_2m = OMEGA_R_2MASSLESS + dneff_extra * OMEGA_NU_UNIT
     return np.sqrt(
-        OMEGA_R_2MASSLESS / h2 * (1.0 + z) ** 4
+        wr_2m / h2 * (1.0 + z) ** 4
         + _e_nu_mass(z, h2)
         + om_cb * (1.0 + z) ** 3
         + om_de * _f_de_cpl(z, w0, wa)
     )
 
 
-def _dm_over_h0inv(z_arr: np.ndarray, om: float, w0: float, wa: float, wr: float, h: float, high_z: bool = False) -> np.ndarray:
+def _dm_over_h0inv(z_arr: np.ndarray, om: float, w0: float, wa: float, wr: float, h: float, high_z: bool = False, dneff_extra: float = 0.0) -> np.ndarray:
     u = GLH_U if high_z else GL_U
     w = GLH_W if high_z else GL_W
     z_grid = z_arr[:, None] * u[None, :]
-    ez = e_cpl(z_grid, om, w0, wa, wr, h)
+    ez = e_cpl(z_grid, om, w0, wa, wr, h, dneff_extra=dneff_extra)
     return z_arr * np.sum(w[None, :] / ez, axis=1)
 
 
-def cmb_comp_chi2_and_rd(wb: float, wbc: float, h: float, w0: float, wa: float, cmb_mu: np.ndarray, cmb_cinv: np.ndarray, f_de_zstar: float = 1.0):
+def cmb_comp_chi2_and_rd(wb: float, wbc: float, h: float, w0: float, wa: float, cmb_mu: np.ndarray, cmb_cinv: np.ndarray, f_de_zstar: float = 1.0, dneff_extra: float = 0.0):
     wm = wbc + OMEGA_NU_MASS
     h2 = h * h
     om = wm / h2
-    wr = (OMEGA_R_2MASSLESS + OMEGA_NU_1REL * math.sqrt(1.0 + (1.0 / A_NR_0P06EV) ** 2)) / h2
-    rd = _rd_brieden(wb, wbc)
+    wr_2m = OMEGA_R_2MASSLESS + dneff_extra * OMEGA_NU_UNIT
+    wr = (wr_2m + OMEGA_NU_1REL * math.sqrt(1.0 + (1.0 / A_NR_0P06EV) ** 2)) / h2
+    rd = _rd_brieden(wb, wbc, neff=N_EFF + dneff_extra)
     z_star = _z_star_hs96(wb, wm)
-    rs = _rs_star(wb, wm, z_star)
+    rs = _rs_star(wb, wm, z_star, dneff_extra=dneff_extra)
     # High-z integral split [0, 3] and [3, z_star] for tight precision
     z1 = np.array([3.0])
-    d1 = float(_dm_over_h0inv(z1, om, w0, wa, wr, h, high_z=False)[0])
+    d1 = float(_dm_over_h0inv(z1, om, w0, wa, wr, h, high_z=False, dneff_extra=dneff_extra)[0])
     u = GLH_U
     w = GLH_W
     # log-spaced transform on [3, z_star]
     ln0, ln1 = math.log(4.0), math.log(1.0 + z_star)
     z_hi = np.exp(ln0 + (ln1 - ln0) * u) - 1.0
-    ez_hi = e_cpl(z_hi, om, w0, wa, wr, h)
+    ez_hi = e_cpl(z_hi, om, w0, wa, wr, h, dneff_extra=dneff_extra)
     d2 = (ln1 - ln0) * float(np.sum(w * (1.0 + z_hi) / ez_hi))
     dm_star = (C_KM_S / (100.0 * h)) * (d1 + d2)
     theta_star = rs / dm_star
@@ -166,9 +170,9 @@ def cmb_comp_chi2_and_rd(wb: float, wbc: float, h: float, w0: float, wa: float, 
     return float(diff @ cmb_cinv @ diff), om, wr, rd
 
 
-def bao_chi2(bz, bv, bq, bcinv, om: float, w0: float, wa: float, h: float, rd: float, wr: float) -> float:
-    dm_norm = _dm_over_h0inv(bz, om, w0, wa, wr, h, high_z=False)
-    ez = e_cpl(bz, om, w0, wa, wr, h)
+def bao_chi2(bz, bv, bq, bcinv, om: float, w0: float, wa: float, h: float, rd: float, wr: float, dneff_extra: float = 0.0) -> float:
+    dm_norm = _dm_over_h0inv(bz, om, w0, wa, wr, h, high_z=False, dneff_extra=dneff_extra)
+    ez = e_cpl(bz, om, w0, wa, wr, h, dneff_extra=dneff_extra)
     c_over_h0rd = C_KM_S / (100.0 * h * rd)
     pred = np.empty_like(bz)
     for i, (z, q) in enumerate(zip(bz, bq)):
@@ -186,8 +190,8 @@ def bao_chi2(bz, bv, bq, bcinv, om: float, w0: float, wa: float, h: float, rd: f
     return float(d @ bcinv @ d)
 
 
-def sn_chi2_marg_M(zs, mb, cinv, om: float, w0: float, wa: float, wr: float, h: float, c1, oco: float) -> float:
-    dm_norm = _dm_over_h0inv(zs, om, w0, wa, wr, h, high_z=False)
+def sn_chi2_marg_M(zs, mb, cinv, om: float, w0: float, wa: float, wr: float, h: float, c1, oco: float, dneff_extra: float = 0.0) -> float:
+    dm_norm = _dm_over_h0inv(zs, om, w0, wa, wr, h, high_z=False, dneff_extra=dneff_extra)
     dl = (1.0 + zs) * (C_KM_S / (100.0 * h)) * dm_norm
     mu_th = 5.0 * np.log10(dl) + 25.0
     d = mb - mu_th
@@ -209,21 +213,30 @@ def load_bundle():
     }
 
 
-def chi2_cpl(params, data: dict, use_union3: bool = True) -> float:
+def chi2_cpl(params, data: dict, use_union3: bool = True, dneff_extra: float = 0.0) -> float:
     wb, wbc, h, w0, wa = params
     if not (0.018 < wb < 0.028 and 0.08 < wbc < 0.20 and 0.45 < h < 0.90 and -3.0 < w0 < 1.0 and -5.0 < wa < 3.0):
         return 1e12
-    c_cmb, om, wr, rd = cmb_comp_chi2_and_rd(wb, wbc, h, w0, wa, data["cmb_mu"], data["cmb_cinv"])
-    c_bao = bao_chi2(data["bz"], data["bv"], data["bq"], data["bcinv"], om, w0, wa, h, rd, wr)
+    c_cmb, om, wr, rd = cmb_comp_chi2_and_rd(wb, wbc, h, w0, wa, data["cmb_mu"], data["cmb_cinv"], dneff_extra=dneff_extra)
+    c_bao = bao_chi2(data["bz"], data["bv"], data["bq"], data["bcinv"], om, w0, wa, h, rd, wr, dneff_extra=dneff_extra)
     tot = c_cmb + c_bao
     if use_union3:
-        tot += sn_chi2_marg_M(data["u3_z"], data["u3_mb"], data["u3_cinv"], om, w0, wa, wr, h, data["u3_c1"], data["u3_oco"])
+        tot += sn_chi2_marg_M(data["u3_z"], data["u3_mb"], data["u3_cinv"], om, w0, wa, wr, h, data["u3_c1"], data["u3_oco"], dneff_extra=dneff_extra)
     return tot
 
 
-def chi2_lcdm(params, data: dict, use_union3: bool = True) -> float:
+def chi2_lcdm(params, data: dict, use_union3: bool = True, dneff_extra: float = 0.0) -> float:
     wb, wbc, h = params
-    return chi2_cpl([wb, wbc, h, -1.0, 0.0], data, use_union3=use_union3)
+    return chi2_cpl([wb, wbc, h, -1.0, 0.0], data, use_union3=use_union3, dneff_extra=dneff_extra)
+
+
+def fit_lcdm_with_dneff(data: dict, dneff_extra: float, use_union3: bool = True) -> dict:
+    r_l = minimize(lambda p: chi2_lcdm(p, data, use_union3, dneff_extra=dneff_extra), [0.0222, 0.119, 0.68], method="Nelder-Mead",
+                   options={"xatol": 1e-8, "fatol": 1e-8, "maxiter": 4000})
+    r_l = minimize(lambda p: chi2_lcdm(p, data, use_union3, dneff_extra=dneff_extra), r_l.x, method="BFGS", options={"gtol": 1e-7})
+    wb, wbc, h = [float(x) for x in r_l.x]
+    wm = wbc + OMEGA_NU_MASS
+    return {"wb": wb, "wbc": wbc, "h": h, "H0": 100.0 * h, "Om": wm / (h * h), "dneff_extra": float(dneff_extra), "chi2": float(r_l.fun)}
 
 
 def fit_cpl_and_lcdm(data: dict, use_union3: bool = True) -> dict:
@@ -246,24 +259,27 @@ def fit_cpl_and_lcdm(data: dict, use_union3: bool = True) -> dict:
     return {"LCDM": res_l, "w0waCDM": res_c}
 
 
-def chi2_tabulated_fde(f_de_fn, wb: float, wbc: float, h: float, data: dict, use_union3: bool = True) -> dict:
+def chi2_tabulated_fde(f_de_fn, wb: float, wbc: float, h: float, data: dict, use_union3: bool = True, dneff_extra: float = 0.0) -> dict:
     """Evaluate exact chi^2 for a scalar-field model supplying f_de_fn(z) = rho_phi(z)/rho_phi(0).
     Assumes f_de_fn(0) == 1 and negligible DE density at z > 10 (enforced automatically by smooth ODE).
+    Optional dneff_extra adds extra massless radiation (e.g., primordial GW Delta N_eff) consistently
+    to E(z), r_d, r_s(z_*), and Omega_r (note: bundled compressed CMB prior itself is fixed at N_eff=3.044).
     """
     wm = wbc + OMEGA_NU_MASS
     h2 = h * h
     om = wm / h2
-    wr = (OMEGA_R_2MASSLESS + OMEGA_NU_1REL * math.sqrt(1.0 + (1.0 / A_NR_0P06EV) ** 2)) / h2
+    wr_2m = OMEGA_R_2MASSLESS + dneff_extra * OMEGA_NU_UNIT
+    wr = (wr_2m + OMEGA_NU_1REL * math.sqrt(1.0 + (1.0 / A_NR_0P06EV) ** 2)) / h2
     om_de = 1.0 - om - wr
     om_cb = om - OMEGA_NU_MASS / h2
-    rd = _rd_brieden(wb, wbc)
+    rd = _rd_brieden(wb, wbc, neff=N_EFF + dneff_extra)
     z_star = _z_star_hs96(wb, wm)
-    rs = _rs_star(wb, wm, z_star)
+    rs = _rs_star(wb, wm, z_star, dneff_extra=dneff_extra)
 
     def ez_arr(z):
         fde = np.asarray(f_de_fn(z), dtype=float)
         return np.sqrt(
-            OMEGA_R_2MASSLESS / h2 * (1.0 + z) ** 4
+            wr_2m / h2 * (1.0 + z) ** 4
             + _e_nu_mass(z, h2)
             + om_cb * (1.0 + z) ** 3
             + om_de * fde
@@ -313,16 +329,16 @@ def chi2_tabulated_fde(f_de_fn, wb: float, wbc: float, h: float, data: dict, use
     return {"chi2_tot": c_cmb + c_bao + c_sn, "chi2_cmb": c_cmb, "chi2_bao": c_bao, "chi2_sn": c_sn, "Om": om}
 
 
-def profile_chi2_tabulated_fde(f_de_fn, init_params: list[float], data: dict, use_union3: bool = True) -> dict:
+def profile_chi2_tabulated_fde(f_de_fn, init_params: list[float], data: dict, use_union3: bool = True, dneff_extra: float = 0.0) -> dict:
     """Profile (re-minimize) (wb, wbc, h) for a given scalar-field f_de(z) = rho_phi(z)/rho_phi(0)."""
     def obj(p):
         wb, wbc, h = p
         if not (0.018 < wb < 0.028 and 0.08 < wbc < 0.20 and 0.45 < h < 0.90):
             return 1e12
-        return chi2_tabulated_fde(f_de_fn, wb, wbc, h, data, use_union3=use_union3)["chi2_tot"]
+        return chi2_tabulated_fde(f_de_fn, wb, wbc, h, data, use_union3=use_union3, dneff_extra=dneff_extra)["chi2_tot"]
     r = minimize(obj, init_params, method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 1500})
     wb, wbc, h = [float(x) for x in r.x]
-    out = chi2_tabulated_fde(f_de_fn, wb, wbc, h, data, use_union3=use_union3)
-    out.update({"wb": wb, "wbc": wbc, "h": h, "H0": 100.0 * h})
+    out = chi2_tabulated_fde(f_de_fn, wb, wbc, h, data, use_union3=use_union3, dneff_extra=dneff_extra)
+    out.update({"wb": wb, "wbc": wbc, "h": h, "H0": 100.0 * h, "dneff_extra": float(dneff_extra)})
     return out
 

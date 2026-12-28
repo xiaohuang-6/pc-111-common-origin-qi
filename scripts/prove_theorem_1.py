@@ -499,6 +499,46 @@ def arb_certify_pv_identities() -> dict:
     }
 
 
+def pv_instant_reheat_point(p: float, A_s: float = 2.1e-9, g_star: float = G_STAR_SM) -> dict:
+    """Exact instantaneous-reheating endpoint (rho_reh = rho_end, T_reh = T_max, dNeff_GW = 0)
+    for monomial V ~ |phi|^{2p} with model-specific ln(H_*/H_end).
+    """
+    N_cur = 57.0
+    for _ in range(40):
+        eps_s = p / (2.0 * N_cur + p)
+        ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_s)) + 0.5 * p * math.log((2.0 * N_cur + p) / p)
+        H_star = math.sqrt(8.0 * math.pi * math.pi * A_s * eps_s) * M_PL_RED_GEV
+        H_end = H_star / math.exp(ln_hs_he)
+        rho_e = 3.0 * H_end * H_end * M_PL_RED_GEV * M_PL_RED_GEV
+        T_max = (rho_e * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
+        N_next = math.log(H_star / K_PIVOT_GEV) + (1.0 / 3.0) * math.log(G_S0 / g_star) + math.log(T0_GEV / T_max)
+        if abs(N_next - N_cur) < 1e-13:
+            N_cur = N_next
+            break
+        N_cur = N_next
+    eps_s = p / (2.0 * N_cur + p)
+    ns_v = 1.0 - (p + 1.0) / (N_cur + 0.5 * p)
+    r_v = 16.0 * eps_s
+    ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_s)) + 0.5 * p * math.log((2.0 * N_cur + p) / p)
+    H_star = math.sqrt(8.0 * math.pi * math.pi * A_s * eps_s) * M_PL_RED_GEV
+    H_end = H_star / math.exp(ln_hs_he)
+    rho_e = 3.0 * H_end * H_end * M_PL_RED_GEV * M_PL_RED_GEV
+    T_max = (rho_e * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
+    return {
+        "p": p,
+        "N_inst": N_cur,
+        "ln_Hstar_over_Hend": ln_hs_he,
+        "ns": ns_v,
+        "r": r_v,
+        "r_over_BK18": r_v / R_BK18_LIM,
+        "z_PACTLB": (ns_v - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+        "H_star_GeV": H_star,
+        "H_end_GeV": H_end,
+        "T_max_inst_GeV": T_max,
+        "dneff_GW": 0.0,
+    }
+
+
 def pv_model_specific_gw_bound(p: float, gw_info: dict, A_s: float = 2.1e-9) -> dict:
     """Self-consistent N_max for monomial V ~ |phi|^{2p} with w = 1 kination,
     model-specific ln(H_*/H_end) = 0.5*ln(2/(3-eps_*)) + (p/2)*ln((2N+p)/p),
@@ -658,9 +698,24 @@ def main():
     arb_cert = arb_certify_pv_identities()
 
     # Model-specific Hubble-ratio + finite-IR-endpoint GW bounds for quartic PV (p=2) and generalized |phi|^{2p}
+    # Explicitly report BOTH instantaneous-reheating endpoint (global min of n_s over allowed w=1 histories!)
+    # AND GW-saturation endpoint (where n_s is maximized along r = 0.036, NOT a global lower bound!).
     pv_q_strict = pv_model_specific_gw_bound(2.0, gw_strict)
     pv_q_cons = pv_model_specific_gw_bound(2.0, gw_cons)
-    # Solve simultaneously for (p_max, N_max) where r(p_max, N_max) = R_BK18_LIM
+    pv_q_inst = pv_instant_reheat_point(2.0)
+    # Also compute actual free-rolling |Delta phi| for quartic PV at T_reh_min(strict) vs assumed phi_f=63 M_Pl (PV Eq. 22)
+    rho_e_q = 3.0 * pv_q_strict["H_end_GeV"] ** 2 * M_PL_RED_GEV ** 2
+    rho_r_q = (math.pi ** 2 / 30.0) * G_STAR_SM * pv_q_strict["T_reh_min_GeV"] ** 4
+    N_kin_q = (1.0 / 6.0) * math.log(rho_e_q / rho_r_q)
+    dphi_q_at_Treh_min = math.sqrt(6.0) * (N_kin_q + math.asinh(1.0))
+    pv_q_strict["N_kin_at_Treh_min"] = N_kin_q
+    pv_q_strict["abs_dphi_from_kination_Treh_min_MPl"] = dphi_q_at_Treh_min
+    pv_q_strict["note_phi_f_63_mismatch"] = (
+        f"Free-rolling kination+RD from T_reh_min={pv_q_strict['T_reh_min_GeV']:.2e} GeV yields "
+        f"|Delta phi|={dphi_q_at_Treh_min:.2f} M_Pl, distinct from the separate PV Eq. (22) gravitational-reheating "
+        "shape-fit benchmark phi_f=63 M_Pl; inflation and late-time shape-fit diagnostics are therefore kept separate."
+    )
+    # Solve simultaneously for (p_max, N_max) where r(p_max, N_max) = R_BK18_LIM at GW saturation
     gen_model_specific = []
     for label, gwi in [("strict_0p1374", gw_strict), ("cons_0p17", gw_cons)]:
         p_hi = brentq(lambda pv: pv_model_specific_gw_bound(pv, gwi)["r"] - R_BK18_LIM, 0.10, 0.50, xtol=1e-12)
@@ -669,12 +724,43 @@ def main():
         row["power_2p_max"] = 2.0 * p_hi
         row["inside_PACTLB_2sigma"] = bool(abs(row["z_PACTLB"]) <= 2.0)
         row["inside_PACTLB_1sigma"] = bool(abs(row["z_PACTLB"]) <= 1.0)
+        row["scope_note"] = "Value at the GW-ceiling saturation point N*=N_max ONLY (NOT the global minimum over allowed reheating histories)."
         gen_model_specific.append(row)
 
+    # Global minimum of n_s over allowed w=1 reheating histories [T_reh_min, T_max_inst] under BK18 (r <= 0.036):
+    # Since d(n_s)/d(p) < 0 and d(n_s(p_max(N*), N*))/d(N*) > 0, minimum occurs at instantaneous reheating N*=N_inst!
+    p_inst = brentq(lambda pv: pv_instant_reheat_point(pv)["r"] - R_BK18_LIM, 0.10, 0.50, xtol=1e-12)
+    gen_inst_min = pv_instant_reheat_point(p_inst)
+    gen_inst_min["power_2p_max"] = 2.0 * p_inst
+    gen_inst_min["inside_PACTLB_2sigma"] = bool(abs(gen_inst_min["z_PACTLB"]) <= 2.0)
+    gen_inst_min["inside_PACTLB_1sigma"] = bool(abs(gen_inst_min["z_PACTLB"]) <= 1.0)
+    # Explicit sample scan across allowed N_* in [N_inst, N_max] including reviewer example (p=0.24, N*=57)
+    gen_reheat_scan = []
+    for N_s in [gen_inst_min["N_inst"], 57.0, 58.0, 60.0, gen_model_specific[0]["N_max"]]:
+        pm = (R_BK18_LIM * N_s) / (8.0 - 0.5 * R_BK18_LIM)
+        ns_m = 1.0 - (pm + 1.0) / (N_s + 0.5 * pm)
+        gen_reheat_scan.append({
+            "N_star": float(N_s),
+            "p_max_BK18": float(pm),
+            "ns_min_at_Nstar": float(ns_m),
+            "z_PACTLB": float((ns_m - NS_PACTLB_MEAN) / NS_PACTLB_SIG),
+        })
+    p_ex, N_ex = 0.24, 57.0
+    gen_example_p024_N57 = {
+        "p": p_ex, "N_star": N_ex,
+        "r": 8.0 * p_ex / (N_ex + 0.5 * p_ex),
+        "ns": 1.0 - (p_ex + 1.0) / (N_ex + 0.5 * p_ex),
+        "z_PACTLB": ((1.0 - (p_ex + 1.0) / (N_ex + 0.5 * p_ex)) - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+    }
+
     model_specific_gw = {
+        "quartic_instant_reheat": pv_q_inst,
         "quartic_strict_0p1374": pv_q_strict,
         "quartic_cons_0p17": pv_q_cons,
-        "generalized_bk18_boundary": gen_model_specific,
+        "generalized_bk18_boundary_at_gw_saturation": gen_model_specific,
+        "generalized_bk18_global_min_instant_reheat": gen_inst_min,
+        "generalized_reheating_scan_Ninst_to_Nmax": gen_reheat_scan,
+        "generalized_example_p0p24_N57": gen_example_p024_N57,
     }
 
     data = cl.load_bundle()

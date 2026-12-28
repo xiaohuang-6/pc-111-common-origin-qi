@@ -167,7 +167,15 @@
         "r": 2.6635061557171765e-07,
         "z_PACTLB": -66.02427427903426
       }
-    ]
+    ],
+    "inflation_norm_at_right_branch_x25": {
+      "gamma_chi": 0.11510043360433668,
+      "x_star_left": 10.978004458067772,
+      "V_star_MPl4": 1.1352018982132977e-09,
+      "V_at_x25_MPl4": 1.1721469291039871e-09,
+      "log10_rho_DE_over_V_x25": -111.06898205408787,
+      "note": "With the inflationary A_s=2.13e-9 normalization, V(x=25) ~ 1.17e-9 M_Pl^4 (~111 orders above rho_DE,0). Right-branch shape fits rescale V0 separately and must not be joined with left-branch inflation as a single matched point."
+    }
   },
   "quantum_dicke_and_ep_audit": {
     "KOY1_Gamma_exact_sym": "alpha_A**2*b_A**2*gamma_J**2*m_chi**3/(1024*pi**3*M_P**2)",

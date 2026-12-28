@@ -480,6 +480,19 @@
     ]
   },
   "model_specific_gw_bounds": {
+    "quartic_instant_reheat": {
+      "p": 2.0,
+      "N_inst": 58.39474690925021,
+      "ln_Hstar_over_Hend": 3.8842872205245054,
+      "ns": 0.9494904826417776,
+      "r": 0.26938409257718615,
+      "r_over_BK18": 7.4828914604773935,
+      "z_PACTLB": -7.296916870065428,
+      "H_star_GeV": 128675006576849.16,
+      "H_end_GeV": 2645877256054.4663,
+      "T_max_inst_GeV": 1372335880762145.0,
+      "dneff_GW": 0.0
+    },
     "quartic_strict_0p1374": {
       "p": 2.0,
       "N_max": 65.74944373353442,
@@ -493,7 +506,10 @@
       "H_star_GeV": 121379233815898.98,
       "H_end_GeV": 2221545763492.365,
       "T_reh_min_GeV": 358932.4181646193,
-      "dneff_GW_at_bound": 0.1373778782248909
+      "dneff_GW_at_bound": 0.1373778782248909,
+      "N_kin_at_Treh_min": 14.651334392969215,
+      "abs_dphi_from_kination_Treh_min_MPl": 38.04720887462887,
+      "note_phi_f_63_mismatch": "Free-rolling kination+RD from T_reh_min=3.59e+05 GeV yields |Delta phi|=38.05 M_Pl, distinct from the separate PV Eq. (22) gravitational-reheating shape-fit benchmark phi_f=63 M_Pl; inflation and late-time shape-fit diagnostics are therefore kept separate."
     },
     "quartic_cons_0p17": {
       "p": 2.0,
@@ -510,7 +526,7 @@
       "T_reh_min_GeV": 305182.9924549481,
       "dneff_GW_at_bound": 0.17
     },
-    "generalized_bk18_boundary": [
+    "generalized_bk18_boundary_at_gw_saturation": [
       {
         "p": 0.2814528627938327,
         "N_max": 62.40435418945479,
@@ -528,7 +544,8 @@
         "bound": "strict_0p1374",
         "power_2p_max": 0.5629057255876654,
         "inside_PACTLB_2sigma": true,
-        "inside_PACTLB_1sigma": false
+        "inside_PACTLB_1sigma": false,
+        "scope_note": "Value at the GW-ceiling saturation point N*=N_max ONLY (NOT the global minimum over allowed reheating histories)."
       },
       {
         "p": 0.28169644828910695,
@@ -547,9 +564,65 @@
         "bound": "cons_0p17",
         "power_2p_max": 0.5633928965782139,
         "inside_PACTLB_2sigma": true,
-        "inside_PACTLB_1sigma": false
+        "inside_PACTLB_1sigma": false,
+        "scope_note": "Value at the GW-ceiling saturation point N*=N_max ONLY (NOT the global minimum over allowed reheating histories)."
       }
-    ]
+    ],
+    "generalized_bk18_global_min_instant_reheat": {
+      "p": 0.2536274885614265,
+      "N_inst": 56.23485038048074,
+      "ln_Hstar_over_Hend": 0.5708038010750967,
+      "ns": 0.9777574436803993,
+      "r": 0.036,
+      "r_over_BK18": 1.0,
+      "z_PACTLB": 1.016895200117424,
+      "H_star_GeV": 47039151169494.125,
+      "H_end_GeV": 26580462607692.71,
+      "T_max_inst_GeV": 4349675310599983.0,
+      "dneff_GW": 0.0,
+      "power_2p_max": 0.507254977122853,
+      "inside_PACTLB_2sigma": true,
+      "inside_PACTLB_1sigma": false
+    },
+    "generalized_reheating_scan_Ninst_to_Nmax": [
+      {
+        "N_star": 56.23485038048074,
+        "p_max_BK18": 0.2536274885614265,
+        "ns_min_at_Nstar": 0.9777574436803993,
+        "z_PACTLB": 1.016895200117424
+      },
+      {
+        "N_star": 57.0,
+        "p_max_BK18": 0.25707842645953394,
+        "ns_min_at_Nstar": 0.9779956140350877,
+        "z_PACTLB": 1.0869453044375497
+      },
+      {
+        "N_star": 58.0,
+        "p_max_BK18": 0.2615885742921573,
+        "ns_min_at_Nstar": 0.9782974137931034,
+        "z_PACTLB": 1.1757099391480488
+      },
+      {
+        "N_star": 60.0,
+        "p_max_BK18": 0.27060886995740413,
+        "ns_min_at_Nstar": 0.9788708333333334,
+        "z_PACTLB": 1.34436274509803
+      },
+      {
+        "N_star": 62.40435418945479,
+        "p_max_BK18": 0.2814528627938327,
+        "ns_min_at_Nstar": 0.9795115323207911,
+        "z_PACTLB": 1.5328036237620821
+      }
+    ],
+    "generalized_example_p0p24_N57": {
+      "p": 0.24,
+      "N_star": 57.0,
+      "r": 0.03361344537815126,
+      "ns": 0.9782913165266106,
+      "z_PACTLB": 1.1739166254736928
+    }
   },
   "arb_certificate": {
     "arb_dps": 85,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Master deterministic verifier and 24-case adversarial tamper suite for PC-111."""
+"""Master deterministic verifier and 27-case adversarial tamper suite for PC-111."""
 from __future__ import annotations
 
 if not __debug__:
@@ -91,6 +91,10 @@ def verify_t1(t1: dict) -> None:
         assert row["N_star_formula_residual"] < 1e-12
     assert t1["model_specific_gw_bounds"]["quartic_strict_0p1374"]["N_max"] > 64.0
     assert t1["model_specific_gw_bounds"]["quartic_strict_0p1374"]["r_over_BK18"] > 6.0
+    gm_inst = t1["model_specific_gw_bounds"]["generalized_bk18_global_min_instant_reheat"]
+    gm_sat = t1["model_specific_gw_bounds"]["generalized_bk18_boundary_at_gw_saturation"][0]
+    assert 55.5 < gm_inst["N_inst"] < 57.0 and 0.9770 < gm_inst["ns"] < 0.9785, f"Unexpected PV gen inst min: {gm_inst}"
+    assert gm_inst["ns"] < gm_sat["ns"], "Global min at N_inst must be strictly below GW-saturation value"
 
     # Arb 85-dps PV Eq. (23) and quartic checks
     flint.ctx.dps = 85
@@ -134,6 +138,8 @@ def verify_t2(t2: dict) -> None:
     assert qa["KOY5_ep_bound_conservative"]["gamma_J_max_from_eq14_gluon_coupling"] < 1e-4
     assert qa["KOY5_ep_bound_conservative"]["gamma_J_max_cassini_universal_charge_free"] < 1e-2
     assert any(abs(r["gamma_chi"] - n55["gamma_min_BK18"]) < 1e-9 for r in t2["koy_late_time_ode"]), "Missing matched gamma_min_BK18(55) ODE row"
+    v25 = infl["inflation_norm_at_right_branch_x25"]
+    assert 1e-10 < v25["V_at_x25_MPl4"] < 1e-8 and -113.0 < v25["log10_rho_DE_over_V_x25"] < -109.0
 
 
 def verify_t3(t3: dict) -> None:
@@ -196,6 +202,14 @@ def verify_t3(t3: dict) -> None:
     _k0 = _E20 * _dp0 * _dp0 / 6.0
     assert abs((_k0 + _vp0) / _E20 - Ode_e) < 1e-6, "Re-integrated coupled Exp-II Om_phi mismatch"
     assert abs((_k0 - _vp0) / (_k0 + _vp0) - e7_ode["w0"]) < 1e-5, "Re-integrated coupled Exp-II w0 mismatch"
+    # Verify dneff_GW radiation sensitivity diagnostics on Exp-II ceiling rows
+    assert e7_ode["consistent_at_fixed_Neff_3p044"] is False
+    rs7 = e7_ode["dneff_radiation_sensitivity"]
+    assert rs7 is not None and -9.5 < rs7["dchi2_vs_LCDM_3p044"] < -5.5 and -5.5 < rs7["dchi2_vs_LCDM_same_dneff"] < -2.0
+    e3_ode = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 3 and r["is_gw_ceiling_benchmark"]][0]
+    assert e3_ode["consistent_at_fixed_Neff_3p044"] is False
+    rs3 = e3_ode["dneff_radiation_sensitivity"]
+    assert rs3 is not None and -12.0 < rs3["dchi2_vs_LCDM_3p044"] < -7.5 and -7.5 < rs3["dchi2_vs_LCDM_same_dneff"] < -4.0
 
 
 def verify_t4(t4: dict, b_all: dict | None = None) -> None:
@@ -214,35 +228,69 @@ def verify_t4(t4: dict, b_all: dict | None = None) -> None:
     assert sw["exact_r_monotonically_decreasing"] is True, "Log-QI exact monotonicity tampered"
     assert sw["swapped_err_Ne60_r"] < 0.002 and sw["swapped_err_Ne50_r"] < 0.002
     assert -115.0 < l["mass_fine_tuning_log10_delta_m"] < -105.0, "Log-QI fine-tuning tampered"
-    tri = t4["unified_5_paradigm_trilemma"]
-    assert len(tri) == 5
+    tri = t4["benchmark_diagnostics_table"]
+    assert len(tri) == 7
     cpl_dc = t4["baseline_cpl_dchi2_vs_lcdm"]
     dneff_lim = b_all["t1"]["dneff_strict_95_PACTLB_DHe"] if b_all is not None else 0.1373778782248909
+
+    def _chk_row(row):
+        if row["r_at_benchmark"] is None:
+            assert row["passes_BK18"] is None
+        else:
+            assert row["passes_BK18"] == (row["r_at_benchmark"] <= 0.036)
+        if row["z_PACTLB"] is None:
+            assert row["passes_PACTLB_1s"] is None and row["passes_PACTLB_2s"] is None
+        else:
+            assert row["passes_PACTLB_1s"] == (abs(row["z_PACTLB"]) <= 1.0)
+            assert row["passes_PACTLB_2s"] == (abs(row["z_PACTLB"]) <= 2.0)
+        if row["dneff_GW_at_benchmark"] is None:
+            assert row["dneff_GW_compatible"] is None
+        else:
+            assert row["dneff_GW_compatible"] == (row["dneff_GW_at_benchmark"] <= dneff_lim + 1e-12)
+        # Strict three-valued floor-tuning logic: None is NEVER coerced to True!
+        if row["log10_floor_tuning"] is None:
+            assert row["no_extreme_floor_tuning"] is None, f"Untested tuning coerced in {row['paradigm']}"
+        else:
+            assert row["no_extreme_floor_tuning"] == (row["log10_floor_tuning"] > -10.0)
+        # Withdrawn dchi2 flags for conditional fixed-N_eff=3.044 rows or separate inflation diagnostics
+        if row["dchi2_vs_LCDM"] is None or row["row_type"] == "coupled_conditional_fixed_Neff":
+            assert row["beats_LCDM_dchi2_lt_0"] is None
+            assert row["beats_LCDM_dchi2_lt_minus2"] is None
+            assert row["cpl_level_dchi2"] is None
+        else:
+            assert row["beats_LCDM_dchi2_lt_0"] == (row["dchi2_vs_LCDM"] < 0.0)
+            assert row["beats_LCDM_dchi2_lt_minus2"] == (row["dchi2_vs_LCDM"] < -2.0)
+            assert row["cpl_level_dchi2"] == (row["dchi2_vs_LCDM"] <= 0.5 * cpl_dc)
+        vals = [row["passes_BK18"], row["passes_PACTLB_1s"], row["dneff_GW_compatible"], row["cpl_level_dchi2"], row["no_extreme_floor_tuning"]]
+        exp_all = False if any(v is False for v in vals) else (None if any(v is None for v in vals) else True)
+        assert row["passes_all_trilemma_criteria"] is exp_all
+
     for row in tri:
-        assert row["passes_BK18"] == (row["r_at_benchmark"] <= 0.036)
-        assert row["passes_PACTLB_1s"] == (abs(row["z_PACTLB"]) <= 1.0)
-        assert row["passes_PACTLB_2s"] == (abs(row["z_PACTLB"]) <= 2.0)
-        assert row["passes_BK18_and_PACTLB_1s"] == (row["passes_BK18"] and row["passes_PACTLB_1s"])
-        assert row["passes_BK18_and_PACTLB_2s"] == (row["passes_BK18"] and row["passes_PACTLB_2s"])
-        assert row["dneff_GW_compatible"] == (row["dneff_GW_at_benchmark"] <= dneff_lim + 1e-12)
-        assert row["beats_LCDM_dchi2_lt_0"] == (row["dchi2_vs_LCDM"] < 0.0)
-        assert row["beats_LCDM_dchi2_lt_minus2"] == (row["dchi2_vs_LCDM"] < -2.0)
-        assert row["cpl_level_dchi2"] == (row["dchi2_vs_LCDM"] <= 0.5 * cpl_dc)
-        no_ext = row["log10_floor_tuning"] is None or row["log10_floor_tuning"] > -10.0
-        assert row["no_extreme_floor_tuning"] == no_ext
-        assert row["passes_all_trilemma_criteria"] == (row["passes_BK18_and_PACTLB_1s"] and row["dneff_GW_compatible"] and row["cpl_level_dchi2"] and no_ext)
+        _chk_row(row)
+    for row in t4["supplemental_coupled_exp2_rows"]:
+        _chk_row(row)
+
+    # Verify PV and KOY25 are strictly SEPARATE diagnostics (never joined!)
+    pv_inf_rows = [r for r in tri if "Peebles-Vilenkin" in r["paradigm"] and r["row_type"] == "separate_diagnostic_inflation"]
+    pv_lt_rows = [r for r in tri if "Peebles-Vilenkin" in r["paradigm"] and r["row_type"] == "separate_diagnostic_late_time_shape"]
+    koy_inf_rows = [r for r in tri if "KOY25" in r["paradigm"] and r["row_type"] == "separate_diagnostic_inflation"]
+    koy_lt_rows = [r for r in tri if "KOY25" in r["paradigm"] and r["row_type"] == "separate_diagnostic_late_time_shape"]
+    assert len(pv_inf_rows) == 1 and pv_inf_rows[0]["w0_at_benchmark"] is None
+    assert len(pv_lt_rows) == 1 and pv_lt_rows[0]["ns_at_benchmark"] is None
+    assert len(koy_inf_rows) == 1 and koy_inf_rows[0]["w0_at_benchmark"] is None
+    assert len(koy_lt_rows) == 1 and koy_lt_rows[0]["ns_at_benchmark"] is None
+
     if b_all is not None:
-        # Cross-check matched parameter points (e.g., Exp-II 3alpha=7 must NOT pull 3alpha=3 w0/dchi2!)
         e7_src = [r for r in b_all["t3"]["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["is_gw_ceiling_benchmark"]][0]
         e7_row = [r for r in tri if "Exp-II (3alpha=7" in r["paradigm"]][0]
         assert abs(e7_row["ns_at_benchmark"] - e7_src["ns"]) < 1e-12
         assert abs(e7_row["w0_at_benchmark"] - e7_src["w0"]) < 1e-12
         assert abs(e7_row["dchi2_vs_LCDM"] - e7_src["dchi2_vs_LCDM"]) < 1e-12
+        assert e7_row["beats_LCDM_dchi2_lt_0"] is None
         k55_src = [r for r in b_all["t2"]["inflation_and_right_branch_nogo"]["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
         k_ode = [r for r in b_all["t2"]["koy_late_time_ode"] if abs(r["gamma_chi"] - k55_src["gamma_min_BK18"]) < 1e-9][0]
-        k_row = [r for r in tri if "KOY" in r["paradigm"] or "Kaneta" in r["paradigm"]][0]
-        assert abs(k_row["w0_at_benchmark"] - k_ode["w0"]) < 1e-12
-        assert abs(k_row["dchi2_vs_LCDM"] - k_ode["dchi2_vs_LCDM"]) < 1e-12
+        assert abs(koy_lt_rows[0]["w0_at_benchmark"] - k_ode["w0"]) < 1e-12
+        assert abs(koy_lt_rows[0]["dchi2_vs_LCDM"] - k_ode["dchi2_vs_LCDM"]) < 1e-12
 
 
 def verify_t5(t5: dict) -> None:
@@ -465,7 +513,7 @@ def run_tamper_suite(b: dict) -> tuple[int, int]:
 
     def t23(x):
         c = copy.deepcopy(x)
-        for r in c["t4"]["unified_5_paradigm_trilemma"]:
+        for r in c["t4"]["benchmark_diagnostics_table"]:
             if "Exp-II (3alpha=7" in r["paradigm"]:
                 r["dchi2_vs_LCDM"] = -3.4278  # inject mismatched 3alpha=3 value
         verify_t4(c["t4"], c)
@@ -476,6 +524,29 @@ def run_tamper_suite(b: dict) -> tuple[int, int]:
         c["quantum_dicke_and_ep_audit"]["KOY5_ep_bound_conservative"]["gamma_J_max_cassini_universal_charge_free"] = 0.5
         verify_t2(c)
     add("T24_t2_c5_cassini_tamper", t24)
+
+    def t25(x):
+        c = copy.deepcopy(x)
+        for r in c["t4"]["benchmark_diagnostics_table"]:
+            if r["log10_floor_tuning"] is None:
+                r["no_extreme_floor_tuning"] = True  # illegally coerce None -> True!
+                break
+        verify_t4(c["t4"], c)
+    add("T25_t4_none_coerced_to_true_tamper", t25)
+
+    def t26(x):
+        c = copy.deepcopy(x["t1"])
+        c["model_specific_gw_bounds"]["generalized_bk18_global_min_instant_reheat"]["ns"] = 0.97951  # overwrite with saturation value
+        verify_t1(c)
+    add("T26_t1_pv_gen_reheat_min_tamper", t26)
+
+    def t27(x):
+        c = copy.deepcopy(x["t3"])
+        for r in c["exp_late_time_ode"]:
+            if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["is_gw_ceiling_benchmark"]:
+                r["dneff_radiation_sensitivity"]["dchi2_vs_LCDM_3p044"] = -2.4743  # drop radiation shift
+        verify_t3(c)
+    add("T27_t3_dneff_sensitivity_tamper", t27)
 
     rejected = 0
     for name, fn in tests:
@@ -574,6 +645,10 @@ def main():
         "pv_quartic_r_over_bk18": round(pq["r_over_BK18"], 2),
         "pv_gen_pmax_bk18": round(gm["p_max_BK18"], 4),
         "pv_gen_ns_min_bk18": round(gm["ns_min_under_BK18"], 5),
+        "pv_gen_inst_N": round(t1["model_specific_gw_bounds"]["generalized_bk18_global_min_instant_reheat"]["N_inst"], 4),
+        "pv_gen_inst_ns_min": round(t1["model_specific_gw_bounds"]["generalized_bk18_global_min_instant_reheat"]["ns"], 5),
+        "exp2_3a7_dneff_sens_vs_lcdm": round(e7_ode["dneff_radiation_sensitivity"]["dchi2_vs_LCDM_3p044"], 4),
+        "exp2_3a7_dneff_sens_vs_same_dn": round(e7_ode["dneff_radiation_sensitivity"]["dchi2_vs_LCDM_same_dneff"], 4),
         "koy25_n55_gmin": round(k55["gamma_min_BK18"], 5),
         "koy25_n55_ns_max_bk18": round(k55["ns_at_r036"], 5),
         "koy25_n55_z_pactlb": round(k55["z_PACTLB_at_r036"], 2),

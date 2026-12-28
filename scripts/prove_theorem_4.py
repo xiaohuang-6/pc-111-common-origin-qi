@@ -297,95 +297,154 @@ def main():
     dneff_strict = float(t1["dneff_strict_95_PACTLB_DHe"])
     cpl_dchi2 = float(fits["w0waCDM"]["dchi2"])
 
+    def _three_val_all(vals: list[bool | None]) -> bool | None:
+        if any(v is False for v in vals):
+            return False
+        if any(v is None for v in vals):
+            return None
+        return True
+
     def build_row(
         paradigm: str,
+        row_type: str,
         benchmark_point: str,
         source_ref: dict,
-        N_star: float,
-        ns: float,
-        r: float,
-        dneff_GW: float,
-        w0: float,
-        dchi2_vs_LCDM: float,
+        N_star: float | None,
+        ns: float | None,
+        r: float | None,
+        dneff_GW: float | None,
+        w0: float | None,
+        dchi2_vs_LCDM: float | None,
         log10_floor_tuning: float | None,
-        tuning_note: str,
+        tuning_status: str,
+        withdraw_dchi2_flags: bool = False,
+        dchi2_status: str = "assessed_at_consistent_Neff_3p044",
+        dneff_radiation_sensitivity: dict | None = None,
+        extra_note: str | None = None,
     ) -> dict:
-        z_pact = (ns - NS_PACTLB_MEAN) / NS_PACTLB_SIG
-        passes_bk18 = bool(r <= R_BK18_LIM)
-        passes_1s = bool(abs(z_pact) <= 1.0)
-        passes_2s = bool(abs(z_pact) <= 2.0)
-        dneff_ok = bool(dneff_GW <= dneff_strict + 1e-12)
-        dchi2_lt_0 = bool(dchi2_vs_LCDM < 0.0)
-        dchi2_lt_m2 = bool(dchi2_vs_LCDM < -2.0)
-        cpl_level = bool(dchi2_vs_LCDM <= 0.5 * cpl_dchi2)
-        no_ext_tune = bool(log10_floor_tuning is None or log10_floor_tuning > -10.0)
+        z_pact = None if ns is None else (ns - NS_PACTLB_MEAN) / NS_PACTLB_SIG
+        passes_bk18 = None if r is None else bool(r <= R_BK18_LIM)
+        passes_1s = None if z_pact is None else bool(abs(z_pact) <= 1.0)
+        passes_2s = None if z_pact is None else bool(abs(z_pact) <= 2.0)
+        passes_bk18_1s = None if (passes_bk18 is None or passes_1s is None) else bool(passes_bk18 and passes_1s)
+        passes_bk18_2s = None if (passes_bk18 is None or passes_2s is None) else bool(passes_bk18 and passes_2s)
+        dneff_ok = None if dneff_GW is None else bool(dneff_GW <= dneff_strict + 1e-12)
+        if dchi2_vs_LCDM is None or withdraw_dchi2_flags:
+            dchi2_lt_0 = None
+            dchi2_lt_m2 = None
+            cpl_level = None
+            if dchi2_vs_LCDM is None:
+                dchi2_status = "not_assessed_separate_diagnostic"
+        else:
+            dchi2_lt_0 = bool(dchi2_vs_LCDM < 0.0)
+            dchi2_lt_m2 = bool(dchi2_vs_LCDM < -2.0)
+            cpl_level = bool(dchi2_vs_LCDM <= 0.5 * cpl_dchi2)
+        # STRICT three-valued logic: None (untested / not assessed) is NEVER coerced to True!
+        no_ext_tune = None if log10_floor_tuning is None else bool(log10_floor_tuning > -10.0)
         return {
             "paradigm": paradigm,
+            "row_type": row_type,
             "benchmark_point": benchmark_point,
             "source_ref": source_ref,
-            "N_star": float(N_star),
-            "ns_at_benchmark": float(ns),
-            "r_at_benchmark": float(r),
-            "z_PACTLB": float(z_pact),
-            "dneff_GW_at_benchmark": float(dneff_GW),
-            "w0_at_benchmark": float(w0),
-            "dchi2_vs_LCDM": float(dchi2_vs_LCDM),
+            "N_star": None if N_star is None else float(N_star),
+            "ns_at_benchmark": None if ns is None else float(ns),
+            "r_at_benchmark": None if r is None else float(r),
+            "z_PACTLB": None if z_pact is None else float(z_pact),
+            "dneff_GW_at_benchmark": None if dneff_GW is None else float(dneff_GW),
+            "w0_at_benchmark": None if w0 is None else float(w0),
+            "dchi2_vs_LCDM": None if dchi2_vs_LCDM is None else float(dchi2_vs_LCDM),
+            "dchi2_status": dchi2_status,
+            "dneff_radiation_sensitivity": dneff_radiation_sensitivity,
             "log10_floor_tuning": log10_floor_tuning,
-            "tuning_note": tuning_note,
+            "tuning_status": tuning_status,
+            "extra_note": extra_note,
             "passes_BK18": passes_bk18,
             "passes_PACTLB_1s": passes_1s,
             "passes_PACTLB_2s": passes_2s,
-            "passes_BK18_and_PACTLB_1s": bool(passes_bk18 and passes_1s),
-            "passes_BK18_and_PACTLB_2s": bool(passes_bk18 and passes_2s),
+            "passes_BK18_and_PACTLB_1s": passes_bk18_1s,
+            "passes_BK18_and_PACTLB_2s": passes_bk18_2s,
             "dneff_GW_compatible": dneff_ok,
             "beats_LCDM_dchi2_lt_0": dchi2_lt_0,
             "beats_LCDM_dchi2_lt_minus2": dchi2_lt_m2,
             "cpl_level_dchi2": cpl_level,
             "no_extreme_floor_tuning": no_ext_tune,
-            "passes_all_trilemma_criteria": bool(passes_bk18 and passes_1s and dneff_ok and cpl_level and no_ext_tune),
+            "passes_all_trilemma_criteria": _three_val_all([passes_bk18, passes_1s, dneff_ok, cpl_level, no_ext_tune]),
         }
 
-    # Exact matched parameter points (zero mixed parameter rows, zero hardcoded booleans!)
+    # Gather exact source entries (NEVER joining separately rescaled PV/KOY25 diagnostics into single matched rows!)
     pv_q_ms = t1["model_specific_gw_bounds"]["quartic_strict_0p1374"]
+    pv_q_inst = t1["model_specific_gw_bounds"]["quartic_instant_reheat"]
     pv_ode_63 = [r for r in t1["pv_late_time_ode"] if r["alpha"] == 4.0 and r["phi_f_MPl"] == 63.0][0]
 
     koy_n55 = [r for r in t2["inflation_and_right_branch_nogo"]["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
+    koy_v25 = t2["inflation_and_right_branch_nogo"]["inflation_norm_at_right_branch_x25"]
     koy_ode_matched = [r for r in t2["koy_late_time_ode"] if abs(r["gamma_chi"] - koy_n55["gamma_min_BK18"]) < 1e-9][0]
 
-    exp2_a73_matched = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["is_gw_ceiling_benchmark"]][0]
-    exp2_a33_matched = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 3 and r["is_gw_ceiling_benchmark"]][0]
+    exp2_a73_ceil = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["is_gw_ceiling_benchmark"]][0]
+    exp2_a33_ceil = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 3 and r["is_gw_ceiling_benchmark"]][0]
+    exp2_a73_1e10 = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["T_reh_GeV"] == 1e10][0]
+    exp2_a33_1e10 = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 3 and r["T_reh_GeV"] == 1e10][0]
 
     log_55 = [r for r in logqi["slow_roll_table"] if r["N_e"] == 55][0]
     ch_55 = logqi["chaotic_qi_eq48_N55"]
 
-    trilemma = [
+    benchmark_table = [
         build_row(
-            "Peebles-Vilenkin quartic (astro-ph/9810509 Eq. 5)",
-            f"p=2 (alpha=4), N*=N_max={pv_q_ms['N_max']:.2f} (w=1, strict GW), shape-fit phi_f=63 M_Pl",
-            {"inflation": "theorem_1.model_specific_gw_bounds.quartic_strict_0p1374", "late_time": "theorem_1.pv_late_time_ode[alpha=4,phi_f=63]"},
+            "Peebles-Vilenkin quartic — inflation diagnostic (astro-ph/9810509 Eq. 5)",
+            "separate_diagnostic_inflation",
+            f"p=2, GW-saturation N*=N_max={pv_q_ms['N_max']:.2f} (T_reh_min={pv_q_ms['T_reh_min_GeV']:.2e} GeV; instant reheat N_inst={pv_q_inst['N_inst']:.2f} gives r={pv_q_inst['r']:.5f}, ns={pv_q_inst['ns']:.5f})",
+            {"inflation": "theorem_1.model_specific_gw_bounds.quartic_strict_0p1374"},
             pv_q_ms["N_max"], pv_q_ms["ns"], pv_q_ms["r"], pv_q_ms["dneff_GW_at_bound"],
+            None, None, None,
+            "not assessed (separate inflation diagnostic)",
+            extra_note=f"Free-rolling |dphi| from T_reh_min={pv_q_ms['T_reh_min_GeV']:.2e} GeV is {pv_q_ms['abs_dphi_from_kination_Treh_min_MPl']:.2f} M_Pl, NOT phi_f=63 M_Pl.",
+        ),
+        build_row(
+            "Peebles-Vilenkin inverse-power — late-time shape diagnostic (alpha=4, phi_f=63 M_Pl)",
+            "separate_diagnostic_late_time_shape",
+            "alpha=4, phi_f=63 M_Pl (PV Eq. 22 gravitational-reheating benchmark; V0/M independently rescaled to Omega_DE,0)",
+            {"late_time": "theorem_1.pv_late_time_ode[alpha=4,phi_f=63]"},
+            None, None, None, None,
             pv_ode_63["w0"], pv_ode_63["dchi2_vs_LCDM"], None,
-            "M adjusted to Omega_DE,0 (independently normalized shape fit)",
+            "not assessed (independently rescaled V0/M; phi_f=63 not derived from T_reh_min)",
+            dchi2_status="assessed_shape_fit_Neff_3p044",
         ),
         build_row(
-            "Kaneta-Oda-Yoshimura eJBD (2503.02409v2 Eq. 2)",
-            f"gamma_chi={koy_n55['gamma_min_BK18']:.5f}, left-branch N*=55 (w_reh=0); right-branch shape-fit x_f=25 M_P (disconnected)",
-            {"inflation": "theorem_2.bk18_boundary_by_Nstar[N=55]", "late_time": "theorem_2.koy_late_time_ode[gamma_min_BK18,x_f=25]"},
+            "KOY25 eJBD Eq. (2) — left-branch inflation diagnostic (2503.02409v2)",
+            "separate_diagnostic_inflation",
+            f"gamma_chi={koy_n55['gamma_min_BK18']:.5f}, left branch N*=55 (assumes harmonic w_reh=0 & eps_V=1)",
+            {"inflation": "theorem_2.bk18_boundary_by_Nstar[N=55]"},
             koy_n55["N_star"], koy_n55["ns_at_r036"], koy_n55["r_at_bound"], 0.0,
-            koy_ode_matched["w0"], koy_ode_matched["dchi2_vs_LCDM"], None,
-            "Assumes w_reh=0 & eps_V=1; left/right branches disconnected across peak x=2/gamma_chi",
+            None, None, None,
+            "not assessed (separate left-branch inflation diagnostic; rolls to x=0, not right branch)",
         ),
         build_row(
-            "Alpha-attractor Exp-II (3alpha=7, coupled T_reh_min)",
-            f"3alpha=7, gamma={exp2_a73_matched['gamma_solved']:.3f}, T_reh={exp2_a73_matched['T_reh_GeV']:.2e} GeV, phi_f={exp2_a73_matched['phi_f_MPl']:.2f} M_Pl",
+            "KOY25 eJBD Eq. (2) — right-branch late-time shape diagnostic (2503.02409v2)",
+            "separate_diagnostic_late_time_shape",
+            f"gamma_chi={koy_n55['gamma_min_BK18']:.5f}, x_f=25 M_P (separately rescaled V0; disconnected from left branch)",
+            {"late_time": "theorem_2.koy_late_time_ode[gamma_min_BK18,x_f=25]"},
+            None, None, None, None,
+            koy_ode_matched["w0"], koy_ode_matched["dchi2_vs_LCDM"], None,
+            f"not assessed (separately rescaled V0; with inflationary norm V(x=25)={koy_v25['V_at_x25_MPl4']:.2e} M_Pl^4, log10(rho_DE/V)={koy_v25['log10_rho_DE_over_V_x25']:.2f})",
+            dchi2_status="assessed_shape_fit_Neff_3p044",
+        ),
+        build_row(
+            "Alpha-attractor Exp-II (3alpha=7, coupled ceiling, conditional N_eff=3.044)",
+            "coupled_conditional_fixed_Neff",
+            f"3alpha=7, gamma={exp2_a73_ceil['gamma_solved']:.3f}, T_reh={exp2_a73_ceil['T_reh_GeV']:.2e} GeV, phi_f={exp2_a73_ceil['phi_f_MPl']:.2f} M_Pl",
             {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=7,is_gw_ceiling_benchmark]"},
-            exp2_a73_matched["N_star"], exp2_a73_matched["ns"], exp2_a73_matched["r"], exp2_a73_matched["dneff_GW_two_fluid"],
-            exp2_a73_matched["w0"], exp2_a73_matched["dchi2_vs_LCDM"], None,
-            f"Single coupled point (M^2={exp2_a73_matched['M2_over_MPl4']:.2e} M_Pl^4, no-backreaction freeze-out)",
+            exp2_a73_ceil["N_star"], exp2_a73_ceil["ns"], exp2_a73_ceil["r"], exp2_a73_ceil["dneff_GW_two_fluid"],
+            exp2_a73_ceil["w0"], exp2_a73_ceil["dchi2_vs_LCDM"], None,
+            f"not assessed by floor-ratio metric (O(100) exponent gamma={exp2_a73_ceil['gamma_solved']:.2f}, M^2={exp2_a73_ceil['M2_over_MPl4']:.2e} M_Pl^4)",
+            withdraw_dchi2_flags=True,
+            dchi2_status="withdrawn_conditional_fixed_Neff_3p044_dNeff_GW_0p137",
+            dneff_radiation_sensitivity=exp2_a73_ceil["dneff_radiation_sensitivity"],
+            extra_note="Conditional fit at fixed N_eff=3.044; dchi2 flags withdrawn because dneff_GW=0.13737 is not included in the fixed-N_eff=3.044 compressed CMB prior.",
         ),
         build_row(
             "Mishra-Sahni Logarithmic-QI (2402.04316 Eq. 4.12)",
-            f"N_e=55 (w_re=0, T_reh={log_55['T_reh_w0_GeV']:.2e} GeV), floor m/m_p-1=2.43e-111",
+            "matched_single_benchmark",
+            f"N_e=55 (w_re=0, T_reh={log_55['T_reh_w0_GeV']:.2e} GeV < T_max), floor m/m_p-1=2.43e-111",
             {"inflation": "theorem_4.log_qi_and_chaotic_qi.slow_roll_table[N_e=55]", "late_time": "exact floor w0=-1"},
             log_55["N_e"], log_55["ns_sr"], log_55["r_sr"], 0.0,
             logqi["late_time_w0"], logqi["late_time_dchi2_vs_LCDM"], logqi["mass_fine_tuning_log10_delta_m"],
@@ -393,6 +452,7 @@ def main():
         ),
         build_row(
             "Mishra-Sahni Chaotic-QI (2402.04316 Eq. 4.8)",
+            "matched_single_benchmark",
             f"N*=55 (w_re=0), p=p_max={ch_55['p_max_BK18']:.4f}, origin V(0)=rho_DE",
             {"inflation": "theorem_4.log_qi_and_chaotic_qi.chaotic_qi_eq48_N55", "late_time": "exact origin w0=-1"},
             ch_55["N_star"], ch_55["ns_min_under_BK18"], ch_55["r_at_bound"], 0.0,
@@ -401,27 +461,62 @@ def main():
         ),
     ]
 
-    supp_exp2_3a3 = build_row(
-        "Alpha-attractor Exp-II (3alpha=3, coupled T_reh_min, supplemental)",
-        f"3alpha=3, gamma={exp2_a33_matched['gamma_solved']:.3f}, T_reh={exp2_a33_matched['T_reh_GeV']:.2e} GeV, phi_f={exp2_a33_matched['phi_f_MPl']:.2f} M_Pl",
-        {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=3,is_gw_ceiling_benchmark]"},
-        exp2_a33_matched["N_star"], exp2_a33_matched["ns"], exp2_a33_matched["r"], exp2_a33_matched["dneff_GW_two_fluid"],
-        exp2_a33_matched["w0"], exp2_a33_matched["dchi2_vs_LCDM"], None,
-        f"Single coupled point (M^2={exp2_a33_matched['M2_over_MPl4']:.2e} M_Pl^4, no-backreaction freeze-out)",
-    )
+    supplemental_coupled = [
+        build_row(
+            "Alpha-attractor Exp-II (3alpha=3, coupled ceiling, conditional N_eff=3.044)",
+            "coupled_conditional_fixed_Neff",
+            f"3alpha=3, gamma={exp2_a33_ceil['gamma_solved']:.3f}, T_reh={exp2_a33_ceil['T_reh_GeV']:.2e} GeV, phi_f={exp2_a33_ceil['phi_f_MPl']:.2f} M_Pl",
+            {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=3,is_gw_ceiling_benchmark]"},
+            exp2_a33_ceil["N_star"], exp2_a33_ceil["ns"], exp2_a33_ceil["r"], exp2_a33_ceil["dneff_GW_two_fluid"],
+            exp2_a33_ceil["w0"], exp2_a33_ceil["dchi2_vs_LCDM"], None,
+            f"not assessed by floor-ratio metric (O(100) exponent gamma={exp2_a33_ceil['gamma_solved']:.2f}, M^2={exp2_a33_ceil['M2_over_MPl4']:.2e} M_Pl^4)",
+            withdraw_dchi2_flags=True,
+            dchi2_status="withdrawn_conditional_fixed_Neff_3p044_dNeff_GW_0p137",
+            dneff_radiation_sensitivity=exp2_a33_ceil["dneff_radiation_sensitivity"],
+        ),
+        build_row(
+            "Alpha-attractor Exp-II (3alpha=7, coupled T_reh=1e10 GeV, Neff=3.044 consistent)",
+            "coupled_consistent_Neff_3p044",
+            f"3alpha=7, gamma={exp2_a73_1e10['gamma_solved']:.3f}, T_reh=1.00e+10 GeV, phi_f={exp2_a73_1e10['phi_f_MPl']:.2f} M_Pl",
+            {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=7,T_reh=1e10]"},
+            exp2_a73_1e10["N_star"], exp2_a73_1e10["ns"], exp2_a73_1e10["r"], exp2_a73_1e10["dneff_GW_two_fluid"],
+            exp2_a73_1e10["w0"], exp2_a73_1e10["dchi2_vs_LCDM"], None,
+            f"not assessed by floor-ratio metric (O(100) exponent gamma={exp2_a73_1e10['gamma_solved']:.2f})",
+            withdraw_dchi2_flags=False,
+            dchi2_status="assessed_at_consistent_Neff_3p044",
+        ),
+        build_row(
+            "Alpha-attractor Exp-II (3alpha=3, coupled T_reh=1e10 GeV, Neff=3.044 consistent)",
+            "coupled_consistent_Neff_3p044",
+            f"3alpha=3, gamma={exp2_a33_1e10['gamma_solved']:.3f}, T_reh=1.00e+10 GeV, phi_f={exp2_a33_1e10['phi_f_MPl']:.2f} M_Pl",
+            {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=3,T_reh=1e10]"},
+            exp2_a33_1e10["N_star"], exp2_a33_1e10["ns"], exp2_a33_1e10["r"], exp2_a33_1e10["dneff_GW_two_fluid"],
+            exp2_a33_1e10["w0"], exp2_a33_1e10["dchi2_vs_LCDM"], None,
+            f"not assessed by floor-ratio metric (O(100) exponent gamma={exp2_a33_1e10['gamma_solved']:.2f})",
+            withdraw_dchi2_flags=False,
+            dchi2_status="assessed_at_consistent_Neff_3p044",
+        ),
+    ]
 
     res = {
-        "theorem": "Theorem 4 — Pole/KKLTI Attractor, Log-QI Audit, Phase Sensitivity & Trilemma",
+        "theorem": "Theorem 4 — Pole/KKLTI Attractor, Log-QI Audit, Phase Sensitivity & Diagnostics Table",
         "pole_kklti_attractor_theorem": pole,
         "log_qi_and_chaotic_qi": logqi,
         "freezeout_phase_sensitivity": phase,
-        "unified_5_paradigm_trilemma": trilemma,
-        "supplemental_exp2_3a3_matched": supp_exp2_3a3,
+        "benchmark_diagnostics_table": benchmark_table,
+        "supplemental_coupled_exp2_rows": supplemental_coupled,
+        "pv_generalized_reheating_summary": {
+            "global_min_instant_reheat": t1["model_specific_gw_bounds"]["generalized_bk18_global_min_instant_reheat"],
+            "example_p0p24_N57": t1["model_specific_gw_bounds"]["generalized_example_p0p24_N57"],
+            "gw_saturation_strict": t1["model_specific_gw_bounds"]["generalized_bk18_boundary_at_gw_saturation"][0],
+        },
         "baseline_cpl_dchi2_vs_lcdm": cpl_dchi2,
         "scope_note": (
-            "Table rows are built strictly from matched parameter points with dynamically computed boolean flags. "
-            "Conclusions are restricted to the tested benchmark potentials, priors, and reheating/freeze-out assumptions; "
-            "marginal tilt pulls (e.g. Exp-II ~ -1.9 sigma, PV gen ~ +1.5 sigma) are not exclusions at 2 sigma."
+            "PV and KOY25 inflation and late-time shape-fit diagnostics are presented as separate rows and never described "
+            "as single matched points. Floor tuning uses strict three-valued logic: untested/not-assessed entries are None "
+            "(never coerced to True). Exp-II ceiling rows predict dneff_GW ~ 0.137, so their fixed-N_eff=3.044 likelihoods "
+            "are labeled conditional and their dchi2-based flags are withdrawn (None), alongside explicit radiation-inclusion "
+            "sensitivity diagnostics and consistent T_reh=1e10 GeV (dneff_GW < 1e-9) coupled rows."
         ),
     }
     OUT.write_text(json.dumps(res, indent=2) + "\n")

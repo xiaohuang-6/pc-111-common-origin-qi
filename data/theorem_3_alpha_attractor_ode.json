@@ -333,7 +333,21 @@
       "best_h": 0.682645537083918,
       "chi2_tot": 43.22906766797086,
       "dchi2_vs_LCDM": -1.3006271615267906e-09,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.03638915835701952,
+        "Neff_total": 3.0803891583570198,
+        "chi2_model_with_dneff": 41.620218157799194,
+        "best_h_with_dneff": 0.6846155766989575,
+        "dchi2_vs_LCDM_3p044": -1.6088495114722932,
+        "lcdm_same_dneff_chi2": 41.62021815919688,
+        "lcdm_same_dneff_h": 0.6846155766989575,
+        "dchi2_vs_LCDM_same_dneff": -1.3976872992316203e-09,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 1.0357050925532498,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -365,7 +379,10 @@
       "best_h": 0.6826389284693097,
       "chi2_tot": 43.22710175134706,
       "dchi2_vs_LCDM": -0.0019659179244300162,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -397,7 +414,10 @@
       "best_h": 0.6414931969401909,
       "chi2_tot": 57.22303821042517,
       "dchi2_vs_LCDM": 13.993970541153686,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -429,7 +449,21 @@
       "best_h": 0.682645537083918,
       "chi2_tot": 43.22906766927149,
       "dchi2_vs_LCDM": 0.0,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.036415581077072975,
+        "Neff_total": 3.080415581077073,
+        "chi2_model_with_dneff": 41.6191982015126,
+        "best_h_with_dneff": 0.6846170120893202,
+        "dchi2_vs_LCDM_3p044": -1.6098694677588838,
+        "lcdm_same_dneff_chi2": 41.619198201512624,
+        "lcdm_same_dneff_h": 0.6846170120893202,
+        "dchi2_vs_LCDM_same_dneff": -2.1316282072803006e-14,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 1.0365366542908554,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -461,7 +495,10 @@
       "best_h": 0.682645537083918,
       "chi2_tot": 43.22906618583202,
       "dchi2_vs_LCDM": -1.483439469041059e-06,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -493,7 +530,10 @@
       "best_h": 0.6820477676604042,
       "chi2_tot": 42.93875505054686,
       "dchi2_vs_LCDM": -0.2903126187246272,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -525,7 +565,21 @@
       "best_h": 0.676266133068677,
       "chi2_tot": 40.754718226183954,
       "dchi2_vs_LCDM": -2.474349443087533,
-      "is_gw_ceiling_benchmark": true
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": true,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.1373654687798619,
+        "Neff_total": 3.181365468779862,
+        "chi2_model_with_dneff": 35.91290656404829,
+        "best_h_with_dneff": 0.6835471376786564,
+        "dchi2_vs_LCDM_3p044": -7.316161105223195,
+        "lcdm_same_dneff_chi2": 39.29720025982272,
+        "lcdm_same_dneff_h": 0.6900509538139263,
+        "dchi2_vs_LCDM_same_dneff": -3.3842936957744314,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 5.0560195369676615,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -557,7 +611,21 @@
       "best_h": 0.6762647762381683,
       "chi2_tot": 40.754345546464265,
       "dchi2_vs_LCDM": -2.474722122807222,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.03280692999485312,
+        "Neff_total": 3.076806929994853,
+        "chi2_model_with_dneff": 39.06929231828441,
+        "best_h_with_dneff": 0.6779970584984137,
+        "dchi2_vs_LCDM_3p044": -4.159775350987076,
+        "lcdm_same_dneff_chi2": 41.76049084861798,
+        "lcdm_same_dneff_h": 0.6844219231212036,
+        "dchi2_vs_LCDM_same_dneff": -2.6911985303335655,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 0.924035462322472,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -589,7 +657,21 @@
       "best_h": 0.6762478663601565,
       "chi2_tot": 40.75034830658019,
       "dchi2_vs_LCDM": -2.478719362691294,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.0015740795638412043,
+        "Neff_total": 3.045574079563841,
+        "chi2_model_with_dneff": 40.6618860560224,
+        "best_h_with_dneff": 0.6763153853979713,
+        "dchi2_vs_LCDM_3p044": -2.5671816132490903,
+        "lcdm_same_dneff_chi2": 43.151036793476905,
+        "lcdm_same_dneff_h": 0.6827308891356377,
+        "dchi2_vs_LCDM_same_dneff": -2.4891507374545085,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 0.04027225058978012,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -621,7 +703,10 @@
       "best_h": 0.6752394565950897,
       "chi2_tot": 40.49633281747328,
       "dchi2_vs_LCDM": -2.732734851798206,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -653,7 +738,10 @@
       "best_h": 0.5237451825686477,
       "chi2_tot": 1410.2537516699404,
       "dchi2_vs_LCDM": 1367.024684000669,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -685,7 +773,21 @@
       "best_h": 0.6676783332219054,
       "chi2_tot": 39.73107186666715,
       "dchi2_vs_LCDM": -3.4979958026043363,
-      "is_gw_ceiling_benchmark": true
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": true,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.13733472222886303,
+        "Neff_total": 3.181334722228863,
+        "chi2_model_with_dneff": 33.640451117273706,
+        "best_h_with_dneff": 0.674860545095404,
+        "dchi2_vs_LCDM_3p044": -9.58861655199778,
+        "lcdm_same_dneff_chi2": 39.29742727152755,
+        "lcdm_same_dneff_h": 0.6900492984702653,
+        "dchi2_vs_LCDM_same_dneff": -5.656976154253847,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 5.054538874063533,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -717,7 +819,21 @@
       "best_h": 0.6676783332219054,
       "chi2_tot": 39.7310718850504,
       "dchi2_vs_LCDM": -3.4979957842210894,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.03637828734702353,
+        "Neff_total": 3.0803782873470236,
+        "chi2_model_with_dneff": 37.55323370708242,
+        "best_h_with_dneff": 0.6696068156668837,
+        "dchi2_vs_LCDM_3p044": -5.675833962189067,
+        "lcdm_same_dneff_chi2": 41.620637859438254,
+        "lcdm_same_dneff_h": 0.6846149883837147,
+        "dchi2_vs_LCDM_same_dneff": -4.067404152355834,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 1.035362999436847,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -749,7 +865,10 @@
       "best_h": 0.6676702612685986,
       "chi2_tot": 39.731367024412656,
       "dchi2_vs_LCDM": -3.4977006448588313,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -781,7 +900,10 @@
       "best_h": 0.6647195454169168,
       "chi2_tot": 40.05674529245247,
       "dchi2_vs_LCDM": -3.172322376819018,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -813,7 +935,21 @@
       "best_h": 0.6600802609953409,
       "chi2_tot": 41.09828786778294,
       "dchi2_vs_LCDM": -2.1307798014885435,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "conditional_fixed_Neff_3p044_compressed_CMB_prior",
+      "consistent_at_fixed_Neff_3p044": false,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": {
+        "dneff_included": 0.03265493761305705,
+        "Neff_total": 3.076654937613057,
+        "chi2_model_with_dneff": 38.85493709753146,
+        "best_h_with_dneff": 0.6618966095096237,
+        "dchi2_vs_LCDM_3p044": -4.374130571740025,
+        "lcdm_same_dneff_chi2": 41.76653006215868,
+        "lcdm_same_dneff_h": 0.6844137061361815,
+        "dchi2_vs_LCDM_same_dneff": -2.911592964627218,
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": 0.9193442756474515,
+        "note": "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+      }
     },
     {
       "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
@@ -845,7 +981,10 @@
       "best_h": 0.6600758718757982,
       "chi2_tot": 41.09834718881869,
       "dchi2_vs_LCDM": -2.130720480452794,
-      "is_gw_ceiling_benchmark": false
+      "likelihood_mode": "consistent_Neff_3p044",
+      "consistent_at_fixed_Neff_3p044": true,
+      "is_gw_ceiling_benchmark": false,
+      "dneff_radiation_sensitivity": null
     }
   ],
   "cpp_benchmarks": {

@@ -523,6 +523,103 @@ def integrate_exp_model_coupled(model: str, alpha: float, T_reh_GeV: float, data
         "best_h": h_b,
         "chi2_tot": sol_b["lik"]["chi2_tot"],
         "dchi2_vs_LCDM": sol_b["lik"]["chi2_tot"] - lcdm_ref["chi2"],
+        "likelihood_mode": (
+            "consistent_Neff_3p044" if inf["dneff_GW_two_fluid"] < 1e-3
+            else "conditional_fixed_Neff_3p044_compressed_CMB_prior"
+        ),
+        "consistent_at_fixed_Neff_3p044": bool(inf["dneff_GW_two_fluid"] < 1e-3),
+    }
+
+
+def _dneff_radiation_sensitivity(row: dict, data: dict, lcdm_ref: dict, gw_info: dict, lcdm_dneff_cache: dict) -> dict:
+    """Include extra massless GW radiation dneff_extra = row['dneff_GW_two_fluid'] consistently
+    in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py, reporting delta-chi^2 against BOTH
+    unchanged LCDM (N_eff=3.044) and LCDM with the same dneff_extra.
+    NOTE: Explicitly a sensitivity diagnostic because the bundled compressed CamSpec CMB prior
+    (arXiv:2503.14738) is evaluated at fixed N_eff=3.044 and lacks the correlated N_eff row/column.
+    """
+    dn = float(row["dneff_GW_two_fluid"])
+    dn_key = round(dn, 6)
+    if dn_key not in lcdm_dneff_cache:
+        lcdm_dneff_cache[dn_key] = cl.fit_lcdm_with_dneff(data, dn, use_union3=True)
+    lcdm_dn = lcdm_dneff_cache[dn_key]
+
+    # Integrate exact f_de(z) for this row's coupled parameters (with updated Omega_r including dn!)
+    alpha = row["alpha"]
+    gamma = row["gamma_solved"]
+    ln_M2_3H02 = row["ln_M2_over_3Mpl2H02"]
+    pf = row["phi_f_MPl"]
+    sq = math.sqrt(6.0 * alpha)
+    N0 = -math.log(1.0 + 1.0e5)
+    Ns = np.linspace(N0, 0.0, 2000)
+
+    def _v_dv(p: float):
+        z = 2.0 * p / sq
+        if z >= 0.0:
+            ez = math.exp(-min(z, 700.0))
+            tp, omt = 1.0 / (1.0 + ez), ez / (1.0 + ez)
+        else:
+            ez = math.exp(max(z, -700.0))
+            tp, omt = ez / (1.0 + ez), 1.0 / (1.0 + ez)
+        t_prod = tp * omt
+        if row["model"] == "ExpI":
+            ln_v = ln_M2_3H02 - 2.0 * gamma * omt
+            vp = math.exp(min(ln_v, 650.0)) if ln_v > -700.0 else 0.0
+            dvp = 3.0 * vp * (4.0 * gamma / sq) * t_prod
+        else:
+            xp = 2.0 * gamma * tp
+            lb = ln_M2_3H02 - 2.0 * gamma
+            if xp < 50.0:
+                em1 = math.expm1(xp)
+                vp = math.exp(min(lb + math.log(em1), 650.0)) if (em1 > 0.0 and lb + math.log(em1) > -700.0) else 0.0
+                vexp = math.exp(min(lb + xp, 650.0)) if lb + xp > -700.0 else 0.0
+            else:
+                vp = math.exp(min(lb + xp, 650.0)) if lb + xp > -700.0 else 0.0
+                vexp = vp
+            dvp = 3.0 * vexp * (4.0 * gamma / sq) * t_prod
+        return vp, dvp
+
+    wb_i, wbc_i, h_i = row["best_wb"], row["best_wbc"], row["best_h"]
+    Om_i = (wbc_i + cl.OMEGA_NU_MASS) / (h_i * h_i)
+    Or_i = (cl.OMEGA_R_TOT + dn * cl.OMEGA_NU_UNIT) / (h_i * h_i)
+    # Rescale overall ln_M2_3H02 slightly via ODE shooting? Keep row's f_de(z) with updated Or_i (tiny shift at z<10)
+    # Better: shoot exact small shift delta_ln_v to match Ode0 at (wb_i, wbc_i, h_i)
+    def rhs(N, y):
+        p, dp = y
+        e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
+        vp, dvp = _v_dv(p)
+        E2 = (Or_i * e4 + Om_i * e3 + vp) / max(1e-12, 1.0 - dp * dp / 6.0)
+        damp = 3.0 - 0.5 * dp * dp - (2.0 * Or_i * e4 + 1.5 * Om_i * e3) / E2
+        return [dp, -damp * dp - dvp / E2]
+
+    sd = solve_ivp(rhs, (N0, 0.0), [pf, 0.0], t_eval=Ns, method="DOP853", rtol=1e-10, atol=1e-12, max_step=0.05)
+    ps, dps = sd.y[0], sd.y[1]
+    e3s, e4s = np.exp(-3.0 * Ns), np.exp(-4.0 * Ns)
+    vps = np.array([_v_dv(float(p))[0] for p in ps])
+    E2s = (Or_i * e4s + Om_i * e3s + vps) / (1.0 - dps * dps / 6.0)
+    rhophi = E2s * dps * dps / 6.0 + vps
+    f_de_grid = rhophi / rhophi[-1]
+    interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
+    f_fn = lambda z: np.where(-np.log(1.0 + np.asarray(z)) < N0, f_de_grid[0], interp_fde(np.clip(-np.log(1.0 + np.asarray(z)), N0, 0.0)))
+
+    lik_dn = cl.profile_chi2_tabulated_fde(f_fn, [lcdm_dn["wb"], lcdm_dn["wbc"], lcdm_dn["h"]], data, use_union3=True, dneff_extra=dn)
+    # Marginalized P-ACT-LB-D-He N_eff = 2.89 +/- 0.11 shift relative to N_eff=3.044 (NOT added to chi2 due to missing covariance!)
+    chi2_neff_marg_shift = ((3.044 + dn - 2.89) / 0.11) ** 2 - ((3.044 - 2.89) / 0.11) ** 2
+    return {
+        "dneff_included": dn,
+        "Neff_total": 3.044 + dn,
+        "chi2_model_with_dneff": lik_dn["chi2_tot"],
+        "best_h_with_dneff": lik_dn["h"],
+        "dchi2_vs_LCDM_3p044": lik_dn["chi2_tot"] - lcdm_ref["chi2"],
+        "lcdm_same_dneff_chi2": lcdm_dn["chi2"],
+        "lcdm_same_dneff_h": lcdm_dn["h"],
+        "dchi2_vs_LCDM_same_dneff": lik_dn["chi2_tot"] - lcdm_dn["chi2"],
+        "marginal_PACTLBDHe_neff_chi2_shift_ref": chi2_neff_marg_shift,
+        "note": (
+            "Sensitivity diagnostic including dneff_GW in E(z), r_d, r_s(z_*), and Omega_r of cosmo_lik.py. "
+            "Not a full joint likelihood because the bundled arXiv:2503.14738 compressed CamSpec CMB prior "
+            "is fixed at N_eff=3.044 and omits the correlated N_eff row/column and damping-tail information."
+        ),
     }
 
 
@@ -568,6 +665,16 @@ def main():
                 row = integrate_exp_model_coupled(model, al, Tr_use, data, lcdm_ref, gw_strict)
             row["is_gw_ceiling_benchmark"] = is_ceil
             ode_runs.append(row)
+
+    # Compute exact radiation-inclusion sensitivity diagnostics for all rows with dneff_GW >= 1e-3
+    lcdm_dneff_cache: dict = {}
+    for row in ode_runs:
+        if row["dneff_GW_two_fluid"] >= 1e-3:
+            row["dneff_radiation_sensitivity"] = _dneff_radiation_sensitivity(row, data, lcdm_ref, gw_strict, lcdm_dneff_cache)
+            rsd = row["dneff_radiation_sensitivity"]
+            print(f"    dNeff sens {row['model']} 3a={row['three_alpha']} Tr={row['T_reh_GeV']:.2e} dn={rsd['dneff_included']:.4f}: vs_LCDM(3.044)={rsd['dchi2_vs_LCDM_3p044']:+.3f}, vs_LCDM(+dn)={rsd['dchi2_vs_LCDM_same_dneff']:+.3f}", flush=True)
+        else:
+            row["dneff_radiation_sensitivity"] = None
 
     # C++17 benchmarks (exact fixed parameters matching crosscheck.cpp)
     Om_b, Or_b = 0.305, 9.0e-5

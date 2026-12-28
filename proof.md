@@ -2,7 +2,7 @@
 
 **Problem:** [PC-111 — Do primordial inflation and late-time acceleration have a common origin?](https://openrsi.foundation/openrsi-physics/#commons/p/PC-000111) (`PC-000111`)
 
-**Claim type:** `partial result` (Revision 1)
+**Claim type:** `partial result` (Revision 2)
 
 ## Executive Summary and Honest Scope
 
@@ -50,8 +50,8 @@ $$\ln\!\left(\frac{H_*}{H_{\rm end}}\right) = \frac{1}{2}\ln\!\left(\frac{2}{3 -
 
 Solving the fixed point $N_{\max} = N_*^{\rm univ} + \ln(H_*/H_{\rm end}) + \Delta N_{\rm IR}^{\rm 2f}$ self-consistently with $A_s = 2.1 \times 10^{-9}$:
 
-- **Quartic PV ($p = 2$, printed Eq. 5):** Under `strict_0p1374`, $\ln(H_*/H_{\rm end}) = 4.0007$ gives $N_{\max} = 65.75$ ($\Delta N_{\rm IR}^{\rm 2f} = 6.64\times 10^{-14}$), $T_{\rm reh}^{\min} = 3.59 \times 10^5\,\mathrm{GeV}$, $r = 0.23970$ (`6.66x` above `BK18`), and $n_s = 0.95506$ (`-5.66σ` from `P-ACT-LB`). Under `cons_0p17`: $N_{\max} = 65.80$, $r = 0.23951$, $n_s = 0.95509$ (`-5.65σ`). For comparison at fixed $N_* = 61.75$: $r = 0.25498$ (`7.08x`), $n_s = 0.95219$ (`-6.50σ`); even at $N_* = 70$: $r = 0.22535$ (`6.26x`).
-- **Generalized $|\phi|^{2p} \leftrightarrow \phi^{-\alpha}$:** Solving $(p_{\max}, N_{\max})$ simultaneously for $r = 0.036$ under `strict_0p1374` gives $p \le 0.28145$ ($2p \le 0.5629$), $N_{\max} = 62.40$ ($\ln(H_*/H_{\rm end}) = 0.6556$, $T_{\rm reh}^{\min} = 4.34 \times 10^7\,\mathrm{GeV}$), and $n_s \ge 0.97951$ (`+1.53σ` — **marginal**, outside `1σ` and **inside `2σ`** of `P-ACT-LB`). Under `cons_0p17`: $p \le 0.28170$, $N_{\max} = 62.46$, $n_s \ge 0.97953$ (`+1.54σ`).
+- **Quartic PV ($p = 2$, printed Eq. 5):** At instantaneous reheating ($\rho_{\rm reh}=\rho_{\rm end}$, $T_{\max} = 1.37\times 10^{15}\,\mathrm{GeV}$, $\Delta N_{\rm eff}^{\rm GW} = 0$), $N_{\rm inst} = 58.39$ gives $r = 0.26938$ (`7.48x` above `BK18`) and $n_s = 0.94949$ (`-7.30σ`). At the GW-ceiling saturation point (`strict_0p1374`), $\ln(H_*/H_{\rm end}) = 4.0007$ gives $N_{\max} = 65.75$ ($\Delta N_{\rm IR}^{\rm 2f} = 6.64\times 10^{-14}$), $T_{\rm reh}^{\min} = 3.59 \times 10^5\,\mathrm{GeV}$, $r = 0.23970$ (`6.66x` above `BK18`), and $n_s = 0.95506$ (`-5.66σ` from `P-ACT-LB`; `cons_0p17`: $N_{\max} = 65.80$, $r = 0.23951$, $n_s = 0.95509$). Note that free-rolling kination + RD from $T_{\rm reh}^{\min} = 3.59\times 10^5\,\mathrm{GeV}$ gives $N_{\rm kin} = 14.65$ and $|\Delta\phi| = 38.05\,M_{\rm Pl}$, **not** the separate Eq. (22) gravitational-reheating benchmark $\phi_f = 63\,M_{\rm Pl}$; therefore the inflation and late-time shape-fit diagnostics are kept strictly separate below. (For comparison at fixed $N_* = 61.75$: $r = 0.25498$, `7.08x`; even at $N_* = 70$: $r = 0.22535$, `6.26x`.)
+- **Generalized $|\phi|^{2p} \leftrightarrow \phi^{-\alpha}$ (minimized over allowed $w=1$ reheating histories):** Along the `BK18` boundary $r = 0.036$, $p_{\max}(N_*) = 0.036 N_*/(8 - 0.018)$ and $n_s^{\min}(N_*) = 1 - (p_{\max}(N_*)+1)/(N_* + p_{\max}(N_*)/2)$ is **strictly increasing** in $N_*$ (since $\partial n_s/\partial p < 0$ and $dn_s^{\min}/dN_* > 0$). Thus the GW-saturation value $n_s = 0.97951$ (`+1.53σ`) at $N_* = N_{\max} = 62.40$ ($p_{\max} = 0.28145$, $2p \le 0.5629$, $T_{\rm reh}^{\min} = 4.34\times 10^7\,\mathrm{GeV}$; `cons_0p17`: $N_{\max} = 62.46$, $p_{\max} = 0.28170$, $n_s = 0.97953$) holds **only at the saturation point**, not across all allowed reheating histories. Minimizing over $T_{\rm reh} \in [T_{\rm reh}^{\min}, T_{\max}^{\rm inst}]$ yields the global minimum at **instantaneous reheating** ($\Delta N_{\rm eff}^{\rm GW} = 0$, $T_{\max}^{\rm inst} = 4.35\times 10^{15}\,\mathrm{GeV}$): $N_{\rm inst} = 56.23$, $p_{\max} = 0.25363$ ($2p \le 0.5073$), and $n_s \ge 0.97776$ (`+1.02σ` from `P-ACT-LB`). For intermediate examples: $p = 0.24, N_* = 57$ gives $r = 0.03361, n_s = 0.97829$ (`+1.17σ`); $N_* = 57, r = 0.036$ gives $p_{\max} = 0.25708, n_s = 0.97800$; $N_* = 60, r = 0.036$ gives $p_{\max} = 0.27061, n_s = 0.97887$.
 
 ### 1.3 Printed-PDF Audit and Independently Normalized Late-Time Shape Fits
 
@@ -108,9 +108,9 @@ Thus, strictly under the tested potential (printed Eq. 2, not variants in `arXiv
    - **Charge-assumption-free Cassini PPN bound (universal coupling to full $T$):** $|\gamma_{\rm PPN} - 1| = 2\alpha_{\rm DEF}^2/(1+\alpha_{\rm DEF}^2) < 2.3\times 10^{-5}$ (`Bertotti et al. 2003`) implies $|\alpha_{\rm DEF}| < 3.39\times 10^{-3}$ and $|\gamma_J| < 4.80 \times 10^{-3}$ without any nuclear-charge assumption.
    - **Illustrative MICROSCOPE EP estimate (pure gauge trace-anomaly assumption):** Contingent on unscreened $H_0$-mass propagation, pure QCD gauge-anomaly coupling without canceling quark/lepton mass couplings, and semi-empirical Damour–Donoghue (2010) Eq. (51) dilaton charges for ${}^{48}\mathrm{Ti}$ ($Q'_{\hat m} = 0.08258$) and ${}^{195}\mathrm{Pt}$ ($Q'_{\hat m} = 0.08525$, $|\Delta Q'_{\hat m}| = 2.66\times 10^{-3}$, $1 - Q'_{\hat m, E} \simeq 0.92$, $|d_g| = |\gamma_J|/\sqrt{2}$), conservative $|\eta(\mathrm{Ti,Pt})| < 5\times 10^{-15}$ yields an illustrative order-of-magnitude bound $|d_g| < 1.43\times 10^{-6}$, $|\gamma_J| < 2.02\times 10^{-6}$ (sensitivity check using the coarser illustrative pair $\bar Q_g = 0.8, |\Delta Q_g| = 2\times 10^{-3}, |d_g| = |\gamma_J|/2$ gives $3.54\times 10^{-6}$).
 
-### 2.3 Right-Branch Late-Time Shape Fits (Disconnected from Left Branch)
+### 2.3 Right-Branch Late-Time Shape Fits (Separate Diagnostic, Separately Rescaled $V_0$)
 
-Independently normalized shape fits of $V \propto x^2 e^{-\gamma_\chi x}$ from $z = 10^5$ to $z = 0$ (re-solving $c_0 = V_0/(3 M_{\rm Pl}^2 H_0^2)$ to match $\Omega_{\rm DE,0}$ at every trial cosmology $(\omega_b, \omega_{bc}, h)$ on `DESI DR2 + CMBcomp + Union3`) give:
+These right-branch shape fits are **separate diagnostics** from left-branch inflation (with the inflationary $A_s = 2.13\times 10^{-9}$ normalization at $\gamma_\chi = 0.11510$, the potential at $x = 25$ is $V(25) = 1.17 \times 10^{-9}\,M_{\rm Pl}^4$, i.e. $\log_{10}(\rho_{\rm DE,0}/V(25)) = -111.07$). Independently normalized shape fits of $V \propto x^2 e^{-\gamma_\chi x}$ from $z = 10^5$ to $z = 0$ (re-solving $c_0 = V_0/(3 M_{\rm Pl}^2 H_0^2)$ to match $\Omega_{\rm DE,0}$ at every trial cosmology $(\omega_b, \omega_{bc}, h)$ on `DESI DR2 + CMBcomp + Union3`) give:
 
 | $\gamma_\chi$ | $x_f/M_{\rm P}$ | $w_0$ | $w_\infty$ | Profiled $\chi^2$ | $\Delta\chi^2$ vs. $\Lambda$CDM |
 |---:|---:|---:|---:|---:|---:|
@@ -120,7 +120,7 @@ Independently normalized shape fits of $V \propto x^2 e^{-\gamma_\chi x}$ from $
 | `1.0` | 6.0 | `-0.93154` | `-0.6667` | `39.9645` | `-3.2646` |
 | `1.4` | 5.0 | `-0.84605` | `-0.3467` | `41.1735` | `-2.0556` |
 
-Re-solving $c_0$ at each trial cosmology shifts $\gamma_\chi = 1.4$ from $-1.43$ (baseline-normalized) to $-2.06$. At the matched `BK18` left-branch boundary $\gamma_\chi = 0.11510$, the right-branch tail gives negligible improvement ($\Delta\chi^2 = -0.0137$).
+Re-solving $c_0$ at each trial cosmology shifts $\gamma_\chi = 1.4$ from $-1.43$ (baseline-normalized) to $-2.06$. At $\gamma_\chi = 0.11510$ (separately rescaled $V_0$), the right-branch tail gives negligible improvement ($\Delta\chi^2 = -0.0137$).
 
 ## Theorem 3 — Two-Shoulder $\alpha$-Attractors (`Exp-I`/`Exp-II`), Coupled ODEs, GW Ceiling, and `2605.00735` Audit
 
@@ -167,9 +167,22 @@ Re-solving $c_0$ at each trial cosmology shifts $\gamma_\chi = 1.4$ from $-1.43$
 | `Exp-II` | 2 | $10^{7}$ | `115.000` | `-28.45` | `61.89` | `0.96778` | `0.03265` | `-0.85055` | `-0.19176` | `-2.1308` |
 | `Exp-II` | 2 | $10^{10}$ | `120.711` | `-17.15` | `59.61` | `0.96655` | `0.00000` | `-0.85055` | `-0.19176` | `-2.1307` |
 
-Fixing $3 M_{\rm Pl}^2 H_0^2$ lowers $\gamma_{\rm solved}$ into the physical range `115.0–129.1`, shifting `Exp-I` (`3\alpha=5, T_{\rm reh}=10^{12}\,\mathrm{GeV}$) from $\Delta\chi^2 = +35.22$ to $+13.99$, `Exp-II` (`3\alpha=7`) ceiling from `-2.49` to `-2.47`, and `Exp-II` (`3\alpha=3`) ceiling to $\Delta\chi^2 = -3.4980$ (still `10.23` units worse than free CPL `-13.7239`, with a marginal `-1.85σ` tilt pull below `P-ACT-LB`).
+Fixing $3 M_{\rm Pl}^2 H_0^2$ lowers $\gamma_{\rm solved}$ into the physical range `115.0–129.1`, shifting `Exp-I` (`3\alpha=5, T_{\rm reh}=10^{12}\,\mathrm{GeV}$) from $\Delta\chi^2 = +35.22$ to $+13.99$, `Exp-II` (`3\alpha=7`) conditional fixed-$N_{\rm eff}$ ceiling fit to $\Delta\chi^2 = -2.4743$, and `Exp-II` (`3\alpha=3`) conditional fixed-$N_{\rm eff}$ ceiling fit to $\Delta\chi^2 = -3.4980$.
 
-## Theorem 4 — Universal Pole/KKLTI Attractor, Logarithmic-QI & Chaotic-QI, Phase Sensitivity, and Matched 5-Paradigm Table
+**Important $N_{\rm eff}$ consistency note & radiation-inclusion sensitivity diagnostic:** The bundled compressed `CamSpec` CMB prior (`arXiv:2503.14738`) is evaluated at fixed $N_{\rm eff} = 3.044$ and lacks the correlated $N_{\rm eff}$ covariance/damping-tail likelihood. Consequently, rows with $\Delta N_{\rm eff}^{\rm GW} \ge 10^{-3}$ are labeled **conditional fits at fixed $N_{\rm eff} = 3.044$**, and their $\Delta\chi^2$-based flags are **withdrawn** (`None`) in Section 4.4. Including $\Delta N_{\rm eff}^{\rm GW}$ in $E(z)$, $r_d$, $r_s(z_*)$, and $\Omega_r$ via `cosmo_lik.py` (`dneff_extra`) yields the following sensitivity diagnostics (reported alongside the uncovariantized marginalized `P-ACT-LB-D-He` $N_{\rm eff} = 2.89\pm 0.11$ shift relative to $3.044$ strictly as a reference, **not** added to $\chi^2$):
+
+| Model | $3\alpha$ | $T_{\rm reh}$ (GeV) | $\Delta N_{\rm eff}^{\rm GW}$ | $\chi^2$ (with $\Delta N_{\rm eff}$) | $\Delta\chi^2$ vs. $\Lambda$CDM($3.044$) | $\Delta\chi^2$ vs. $\Lambda$CDM($+\Delta N_{\rm eff}$) | Marg. $N_{\rm eff}$ shift ref |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Exp-II` | 7 | `3.38e+06` (ceil) | `0.13737` | `35.9129` | `-7.3162` | `-3.3843` | `+5.06` |
+| `Exp-II` | 7 | $10^{7}$ | `0.03281` | `39.0694` | `-4.1597` | `-2.6908` | `+0.92` |
+| `Exp-II` | 7 | $10^{8}$ | `0.00157` | `40.6625` | `-2.5666` | `-2.4889` | `+0.04` |
+| `Exp-II` | 3 | `3.65e+06` (ceil) | `0.13733` | `33.6405` | `-9.5886` | `-5.6570` | `+5.05` |
+| `Exp-II` | 3 | $10^{7}$ | `0.03638` | `37.5532` | `-5.6758` | `-4.0674` | `+1.04` |
+| `Exp-II` | 2 | $10^{7}$ | `0.03265` | `38.8549` | `-4.3741` | `-2.9116` | `+0.92` |
+
+By contrast, the $T_{\rm reh} = 10^{10}\,\mathrm{GeV}$ coupled `Exp-II` rows have $\Delta N_{\rm eff}^{\rm GW} \simeq 3.6\text{--}4.0\times 10^{-6}$ (consistent with fixed $N_{\rm eff} = 3.044$), giving $\Delta\chi^2 = -2.7327$ ($3\alpha=7, n_s = 0.96653, -2.28\sigma$) and $\Delta\chi^2 = -3.4977$ ($3\alpha=3, n_s = 0.96660, -2.26\sigma$).
+
+## Theorem 4 — Universal Pole/KKLTI Attractor, Logarithmic-QI & Chaotic-QI, Phase Sensitivity, and Separate Diagnostics Table
 
 **Sources audited:** `arXiv:2505.13646v3` (Sec. 13.2) and `arXiv:2402.04316v1` / *EPJC* 85, 48 (2025) (card source #4, Eqs. 4.8, 4.12, Table 1, Eq. 6.2). Verified in `scripts/prove_theorem_4.py` (`data/theorem_4_trilemma_nonflat_logqi.json`).
 
@@ -191,21 +204,23 @@ For $V(\phi) = V_0 \ln[(m^2 + \phi^2)/m_p^2]$ (untouched by `#10353`), reheating
 
 Evolving a steep-wall oscillating plateau $V(\phi)/\rho_{\rm DE} = \exp[c N^{2n}/(N^{2n}+\phi^{2n})]$ ($n=3, N=4\,M_{\rm Pl}, c=254$) from $z = 10^4$ to $z = 0$ confirms quantitatively that deep-floor freeze-out ($\Delta\ln V = 10^{-4}$, $\phi_f = 46.72$) yields $w_0 = -1.000000$, whereas partial-wall freeze-out yields $w_0 = -0.9879$ ($\Delta\ln V = 0.5$), $-0.8738$ ($1.5$), and $-0.7489$ ($3.0$).
 
-### 4.4 Matched 5-Paradigm Benchmark Table (Dynamically Calculated Flags)
+### 4.4 Separate Diagnostics and Matched Benchmark Table (Strict Three-Valued Logic)
 
-Every row below draws all observables, likelihoods, and boolean flags dynamically from a **single matched parameter point** (with zero hardcoded booleans and no cross-parameter mixing). For reference, the supplemental matched `Exp-II` ($3\alpha = 3$, $\gamma = 117.533$, $T_{\rm reh} = 3.65\times 10^6\,\mathrm{GeV}$) point gives $N_* = 62.41$, $n_s = 0.96799$ (`-1.85σ`), $r = 0.00300$, $\Delta N_{\rm eff}^{\rm GW} = 0.13733$, $w_0 = -0.89979$, $\Delta\chi^2 = -3.4980$.
+PV and KOY25 inflation and late-time shape-fit diagnostics are presented as **separate rows** (never described as single matched points). Floor tuning uses strict **three-valued logic** (`True` / `False` / `n/a`=`None`): untested or not-assessed entries are **never** coerced to `True`. For the `Exp-II` GW-ceiling points ($\Delta N_{\rm eff}^{\rm GW} \approx 0.137$), the fixed-$N_{\rm eff} = 3.044$ likelihoods are labeled **conditional** and their $\Delta\chi^2$-based flags are **withdrawn** (`n/a`=`None`); radiation-inclusion sensitivity values appear in Section 3 above.
 
-| Paradigm & matched benchmark point | $N_*$ | $n_s$ (pull) | $r$ | $\Delta N_{\rm eff}^{\rm GW}$ | `BK18`+`2σ` | `BK18`+`1σ` | GW ok | $w_0$ | $\Delta\chi^2_{\Lambda\rm CDM}$ | `<-2` | `≤0.5 CPL` | No $10^{-10}$ floor tune |
-|---|---:|---:|---:|---:|:---:|:---:|:---:|---:|---:|:---:|:---:|:---:|
-| PV quartic Eq. (5) ($p=2$, shape fit $\phi_f=63$) | `65.75` | `0.95506` (`-5.66σ`) | `0.23970` | `0.13738` | No | No | Yes | `-0.99939` | `-0.0447` | No | No | Yes* |
-| KOY25 Eq. (2) ($\gamma_\chi=0.11510$, $w_{\rm reh}=0$, shape fit $x_f=25$, disconn.) | `55.00` | `0.96231` (`-3.53σ`) | `0.03600` | `0.00000` | No | No | Yes | `-0.99981` | `-0.0137` | No | No | Yes* |
-| `Exp-II` $3\alpha=7$ ($\gamma=122.750, T_{\rm reh}=3.38\times 10^6$) | `62.86` | `0.96794` (`-1.87σ`) | `0.00682` | `0.13737` | Yes | No | Yes | `-0.95678` | `-2.4743` | Yes | No | Yes |
-| Log-QI Eq. (4.12) ($N_e=55, w_{\rm re}=0, \delta m/m_p=2.4\times 10^{-111}$) | `55.00` | `0.97570` (`+0.41σ`) | `0.02729` | `0.00000` | Yes | Yes | Yes | `-1.00000` | `0.0000` | No | No | No |
-| Chaotic-QI Eq. (4.8) ($N_*=55, w_{\rm re}=0, p=0.2481$) | `55.00` | `0.97736` (`+0.90σ`) | `0.03600` | `0.00000` | Yes | Yes | Yes | `-1.00000` | `0.0000` | No | No | No |
+| Row type | Diagnostic / benchmark | $N_*$ | $n_s$ (pull) | $r$ | $\Delta N_{\rm eff}^{\rm GW}$ | `BK18` | `1σ` | GW ok | $w_0$ | $\Delta\chi^2_{\Lambda\rm CDM}$ | `<-2` | `≤0.5 CPL` | No $10^{-10}$ floor tune |
+|---|---|---:|---:|---:|---:|:---:|:---:|:---:|---:|---:|:---:|:---:|:---:|
+| Separate infl. | PV quartic Eq. (5) ($p=2$, GW sat.; $N_{\rm inst}=58.39$ gives $r=0.269, n_s=0.949$) | `65.75` | `0.95506` (`-5.66σ`) | `0.23970` | `0.13738` | No | No | Yes | — | — | n/a | n/a | n/a |
+| Separate shape | PV tail ($\alpha=4, \phi_f=63\,M_{\rm Pl}$, rescaled $V_0/M$; not from $T_{\rm reh}^{\min}$) | — | — | — | — | n/a | n/a | n/a | `-0.99939` | `-0.0447` | No | No | n/a |
+| Separate infl. | KOY25 Eq. (2) left branch ($\gamma_\chi=0.11510, w_{\rm reh}=0$) | `55.00` | `0.96231` (`-3.53σ`) | `0.03600` | `0.00000` | Yes | No | Yes | — | — | n/a | n/a | n/a |
+| Separate shape | KOY25 Eq. (2) right branch ($\gamma_\chi=0.11510, x_f=25$, rescaled $V_0$)* | — | — | — | — | n/a | n/a | n/a | `-0.99981` | `-0.0137` | No | No | n/a |
+| Coupled (cond.) | `Exp-II` $3\alpha=7$ ($\gamma=122.750, T_{\rm reh}=3.38\times 10^6$, fixed $N_{\rm eff}=3.044$)† | `62.86` | `0.96794` (`-1.87σ`) | `0.00682` | `0.13737` | Yes | No | Yes | `-0.95678` | `-2.4743`† | w/d | w/d | n/a |
+| Matched | Log-QI Eq. (4.12) ($N_e=55, w_{\rm re}=0, \delta m/m_p=2.4\times 10^{-111}$) | `55.00` | `0.97570` (`+0.41σ`) | `0.02729` | `0.00000` | Yes | Yes | Yes | `-1.00000` | `0.0000` | No | No | No |
+| Matched | Chaotic-QI Eq. (4.8) ($N_*=55, w_{\rm re}=0, p=0.2481$) | `55.00` | `0.97736` (`+0.90σ`) | `0.03600` | `0.00000` | Yes | Yes | Yes | `-1.00000` | `0.0000` | No | No | No |
 
-*\*PV and KOY25 late-time shape fits adjust the overall potential scale ($M$ or $V_0$) to match $\Omega_{\rm DE,0}$; no extreme dimensionless mass-ratio floor tuning like `Log-QI`/`Chaotic-QI` is tested there. Note also that `beats_LCDM_dchi2_lt_0` is `True` for PV (`-0.0447`), KOY25 (`-0.0137`), and `Exp-II` (`-2.4743`), while `beats_LCDM_dchi2_lt_minus2` is `True` only for `Exp-II`, and `cpl_level_dchi2` ($\le 0.5\Delta\chi^2_{\rm CPL} = -6.86$) is `False` for all five tested benchmarks.*
+*\*With inflationary $A_s = 2.13\times 10^{-9}$ normalization, $V(x=25) = 1.17\times 10^{-9}\,M_{\rm Pl}^4$ ($\log_{10}(\rho_{\rm DE,0}/V(25)) = -111.07$). †Conditional fit at fixed $N_{\rm eff}=3.044$; `w/d` = $\Delta\chi^2$ flags withdrawn (`None`) pending full $N_{\rm eff}$-varying CMB likelihood. Including $\Delta N_{\rm eff}^{\rm GW} = 0.13737$ in `cosmo_lik.py` gives sensitivity $\Delta\chi^2 = -7.3162$ vs. $\Lambda$CDM($3.044$) and $-3.3843$ vs. $\Lambda$CDM($+0.13737$). Supplemental `Exp-II` rows: ceiling $3\alpha=3$ ($\gamma=117.533, T_{\rm reh}=3.65\times 10^6, n_s=0.96799, \Delta N_{\rm eff}^{\rm GW}=0.13733$, cond. $\Delta\chi^2=-3.4980$, flags `w/d`; sensitivity $-9.5886$ / $-5.6570$); $N_{\rm eff}=3.044$-consistent $T_{\rm reh}=10^{10}\,\mathrm{GeV}$ rows give $3\alpha=7$ ($n_s=0.96653, -2.28\sigma, \Delta N_{\rm eff}^{\rm GW}=3.6\times 10^{-6}, \Delta\chi^2=-2.7327$, `<-2`: Yes, `≤0.5 CPL`: No) and $3\alpha=3$ ($n_s=0.96660, -2.26\sigma, \Delta N_{\rm eff}^{\rm GW}=4.0\times 10^{-6}, \Delta\chi^2=-3.4977$, `<-2`: Yes, `≤0.5 CPL`: No).*
 
-**Scoped conclusion:** Strictly across these five tested benchmark points under the stated reheating/exit/freeze-out assumptions, **none** simultaneously satisfies `1σ` `P-ACT-LB` + `BK18`, $\Delta N_{\rm eff}^{\rm GW} < 0.13738$, CPL-level dynamical dark energy, and freedom from extreme floor tuning. Marginal tilt pulls (`Exp-II`: `-1.85σ` to `-1.89σ`; generalized PV $|\phi|^{2p}$: `+1.53σ`) remain **inside `2σ`** of `P-ACT-LB` and are **not** claimed as `2σ` exclusions.
+**Scoped conclusion:** Across the tested benchmarks under the stated assumptions, **no** model with an assessed complete single-point match achieves `1σ` `P-ACT-LB` + `BK18`, $\Delta N_{\rm eff}^{\rm GW} < 0.13738$, CPL-level $\Delta\chi^2$, and absence of extreme floor tuning (`Log-QI` and `Chaotic-QI` fail floor tuning and $\Delta\chi^2$; `Exp-II` fails `1σ` `P-ACT-LB`, with marginal `-1.85σ` to `-1.89σ` ceiling pulls inside `2σ`, while its ceiling $\Delta\chi^2$ flags remain withdrawn pending a full $N_{\rm eff}$-varying CMB likelihood; `PV` and `KOY25` inflation diagnostics fail `BK18` / `P-ACT-LB` respectively, while their separately rescaled late-time shape fits and tuning are not joined to inflation).
 
 ## Theorem 5 — Primary-Source Printed-PDF Audit Summary
 
@@ -217,7 +232,7 @@ Zero-dependency C++17 (`g++ -std=c++17 -O2 -Wall -Wextra -Werror scripts/crossch
 
 ## Honest Limits
 
-- Late-time likelihoods use the compressed early-Universe CMB prior (`arXiv:2503.14738` CamSpec compression) rather than full Planck/ACT/SPT power spectra, and `Union3` rather than unbinned `Pantheon+`/`DES-SN5YR`/`DES-Dovekie`.
+- Late-time likelihoods use the compressed early-Universe CMB prior (`arXiv:2503.14738` CamSpec compression, fixed at $N_{\rm eff} = 3.044$) rather than full Planck/ACT/SPT power spectra, and `Union3` rather than unbinned `Pantheon+`/`DES-SN5YR`/`DES-Dovekie`. Consequently, `Exp-II` GW-ceiling points ($\Delta N_{\rm eff}^{\rm GW} \approx 0.137$) are conditional fixed-$N_{\rm eff}=3.044$ fits with withdrawn $\Delta\chi^2$ flags; full joint $N_{\rm eff}$-varying CMB likelihood analysis remains open.
 - Theorem 1's GW ceiling uses sharp-cutoff sudden de Sitter–to–stiff matching; smooth-cutoff tensor transfer yields slightly tighter bounds. Its exact scale cancellation holds asymptotically ($k_{\rm end}/k_{\rm eq} \gg 1$), with the finite lower endpoint adding $+\frac{1}{4}\ln(1 + 2^{\alpha_w/2}\varepsilon_{\rm IR})$.
 - Theorem 2's left-branch exclusion holds strictly for printed Eq. (2) of `arXiv:2503.02409v2` under canonical $\epsilon_V = 1$ exit and harmonic reheating ($w_{\rm reh} = 0$); stiff reheating softens the pull. In `C5`, only the Cassini PPN bound ($|\gamma_J| < 4.80\times 10^{-3}$) is nuclear-charge-free; the MICROSCOPE QCD-anomaly estimate ($|\gamma_J| < 2.02\times 10^{-6}$) is explicitly illustrative and contingent on unscreened pure-anomaly coupling and semi-empirical DD10 charges.
 - Theorem 3's coupled `Exp-I`/`Exp-II` trajectories assume negligible instant-preheating backreaction ($g < 10^{-3}$). Exact $\epsilon_H = 1$ background ODE checks shift $\ln(H_*/H_{\rm end})$ by `+0.32–0.38` and $n_s$ by `-0.00048–0.00054` relative to analytic $\epsilon_V = 1$ slow-roll.

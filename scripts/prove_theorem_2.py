@@ -396,7 +396,21 @@ def main():
     data = cl.load_bundle()
     lcdm_ref = cl.fit_cpl_and_lcdm(data, use_union3=True)["LCDM"]
 
-    gmin_55 = [r["gamma_min_BK18"] for r in infl["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
+    gmin_55_row = [r for r in infl["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
+    gmin_55 = gmin_55_row["gamma_min_BK18"]
+    # Compute actual inflation-normalized V(x=25) at gamma_chi = gmin_55 (to document the ~111-order rescaling!)
+    s55_g = koy_left_branch_sr(gmin_55, 55.0)
+    eps_55 = s55_g["r"] / 16.0
+    V_star_55_MPl4 = 24.0 * math.pi * math.pi * 2.13e-9 * eps_55
+    V_x25_infl_norm_MPl4 = V_star_55_MPl4 * ((25.0 / s55_g["x_star"]) ** 2) * math.exp(-gmin_55 * (25.0 - s55_g["x_star"]))
+    infl["inflation_norm_at_right_branch_x25"] = {
+        "gamma_chi": gmin_55,
+        "x_star_left": s55_g["x_star"],
+        "V_star_MPl4": V_star_55_MPl4,
+        "V_at_x25_MPl4": V_x25_infl_norm_MPl4,
+        "log10_rho_DE_over_V_x25": math.log10(1.0e-120 / V_x25_infl_norm_MPl4),
+        "note": "With the inflationary A_s=2.13e-9 normalization, V(x=25) ~ 1.17e-9 M_Pl^4 (~111 orders above rho_DE,0). Right-branch shape fits rescale V0 separately and must not be joined with left-branch inflation as a single matched point.",
+    }
     late_runs = []
     for gx, xf in [(gmin_55, 25.0), (0.115, 25.0), (0.5, 10.0), (1.0, 6.0), (1.4, 5.0)]:
         late_runs.append(integrate_koy_late_time(gx, xf, data, lcdm_ref))
