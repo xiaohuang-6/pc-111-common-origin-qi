@@ -108,7 +108,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 2.466103698087687e-10,
         "H_star_GeV": 44604814631916.516,
-        "T_reh_w0_GeV": 69673.42430037774
+        "H_end_GeV": 22739253673705.39,
+        "T_max_inst_GeV": 4023126377552633.0,
+        "T_reh_w0_GeV": 69673.42430037774,
+        "T_reh_below_Tmax": true
       },
       {
         "N_e": 50,
@@ -121,7 +124,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 2.3346811340586905e-10,
         "H_star_GeV": 43569447788661.7,
-        "T_reh_w0_GeV": 28552841.623694353
+        "H_end_GeV": 22125053336157.32,
+        "T_max_inst_GeV": 3968420962410487.0,
+        "T_reh_w0_GeV": 28552841.623694353,
+        "T_reh_below_Tmax": true
       },
       {
         "N_e": 52,
@@ -134,7 +140,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 2.2151707322973991e-10,
         "H_star_GeV": 42597875346294.88,
-        "T_reh_w0_GeV": 11694407158.879679
+        "H_end_GeV": 21551333211458.047,
+        "T_max_inst_GeV": 3916630871265029.0,
+        "T_reh_w0_GeV": 11694407158.879679,
+        "T_reh_below_Tmax": true
       },
       {
         "N_e": 55,
@@ -147,7 +156,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 2.055054504150126e-10,
         "H_star_GeV": 41246844548913.91,
-        "T_reh_w0_GeV": 96835882059852.92
+        "H_end_GeV": 20757842466419.617,
+        "T_max_inst_GeV": 3843852177795545.0,
+        "T_reh_w0_GeV": 96835882059852.92,
+        "T_reh_below_Tmax": true
       },
       {
         "N_e": 57,
@@ -160,7 +172,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 1.9593189826757707e-10,
         "H_star_GeV": 40409452519873.2,
-        "T_reh_w0_GeV": 3.9610314971556376e+16
+        "H_end_GeV": 20268570151345.914,
+        "T_max_inst_GeV": 3798281323940093.5,
+        "T_reh_w0_GeV": 3.9610314971556376e+16,
+        "T_reh_below_Tmax": false
       },
       {
         "N_e": 60,
@@ -173,7 +188,10 @@
         "passes_BK18": true,
         "V0_over_MPl4": 1.8297635546931777e-10,
         "H_star_GeV": 39237262516860.08,
-        "T_reh_w0_GeV": null
+        "H_end_GeV": 19587004625453.98,
+        "T_max_inst_GeV": 3733873366231915.5,
+        "T_reh_w0_GeV": null,
+        "T_reh_below_Tmax": false
       }
     ],
     "table_1_swap_audit": {
@@ -205,13 +223,20 @@
     "mass_fine_tuning_log10_delta_m": -110.61385334038592,
     "delta_m_over_mp": 2.4330254939237072e-111,
     "late_time_w0": -1.0,
+    "late_time_dchi2_vs_LCDM": 0.0,
     "late_time_dchi2_vs_CPL": 13.72387363620409,
     "chaotic_qi_eq48_N55": {
+      "N_star": 55.0,
       "p_max_BK18": 0.2480581307942871,
       "2p_max_BK18": 0.4961162615885742,
       "ns_min_under_BK18": 0.9773590909090909,
+      "r_at_bound": 0.036,
       "z_PACTLB_min": 0.8997326203208367,
-      "reheating_eos_near_origin": 0.0
+      "reheating_eos_near_origin": 0.0,
+      "Vstar_over_MPl4": 1.1352018982132977e-09,
+      "log10_VDE_over_Vstar": -111.05507310864998,
+      "late_time_w0": -1.0,
+      "late_time_dchi2_vs_LCDM": 0.0
     }
   },
   "freezeout_phase_sensitivity": {
@@ -263,50 +288,172 @@
   },
   "unified_5_paradigm_trilemma": [
     {
-      "paradigm": "Peebles-Vilenkin (quartic, astro-ph/9810509)",
-      "ns_max_allowed": 0.9521912350597609,
-      "r_at_benchmark": 0.2549800796812749,
+      "paradigm": "Peebles-Vilenkin quartic (astro-ph/9810509 Eq. 5)",
+      "benchmark_point": "p=2 (alpha=4), N*=N_max=65.75 (w=1, strict GW), shape-fit phi_f=63 M_Pl",
+      "source_ref": {
+        "inflation": "theorem_1.model_specific_gw_bounds.quartic_strict_0p1374",
+        "late_time": "theorem_1.pv_late_time_ode[alpha=4,phi_f=63]"
+      },
+      "N_star": 65.74944373353442,
+      "ns_at_benchmark": 0.9550558052292378,
+      "r_at_benchmark": 0.23970237211073148,
+      "z_PACTLB": -5.660057285518302,
+      "dneff_GW_at_benchmark": 0.1373778782248909,
+      "w0_at_benchmark": -0.9993878290463378,
+      "dchi2_vs_LCDM": -0.044678747134923924,
+      "log10_floor_tuning": null,
+      "tuning_note": "M adjusted to Omega_DE,0 (independently normalized shape fit)",
+      "passes_BK18": false,
+      "passes_PACTLB_1s": false,
+      "passes_PACTLB_2s": false,
+      "passes_BK18_and_PACTLB_1s": false,
       "passes_BK18_and_PACTLB_2s": false,
       "dneff_GW_compatible": true,
-      "w0_range": "approx -1 (frozen)",
-      "beats_LCDM_on_DESI_DR2_U3": false
+      "beats_LCDM_dchi2_lt_0": true,
+      "beats_LCDM_dchi2_lt_minus2": false,
+      "cpl_level_dchi2": false,
+      "no_extreme_floor_tuning": true,
+      "passes_all_trilemma_criteria": false
     },
     {
       "paradigm": "Kaneta-Oda-Yoshimura eJBD (2503.02409v2 Eq. 2)",
-      "ns_max_allowed": 0.9623095465573538,
+      "benchmark_point": "gamma_chi=0.11510, left-branch N*=55 (w_reh=0); right-branch shape-fit x_f=25 M_P (disconnected)",
+      "source_ref": {
+        "inflation": "theorem_2.bk18_boundary_by_Nstar[N=55]",
+        "late_time": "theorem_2.koy_late_time_ode[gamma_min_BK18,x_f=25]"
+      },
+      "N_star": 55.0,
+      "ns_at_benchmark": 0.9623095465573538,
       "r_at_benchmark": 0.036,
+      "z_PACTLB": -3.5266039537194898,
+      "dneff_GW_at_benchmark": 0.0,
+      "w0_at_benchmark": -0.9998125982707929,
+      "dchi2_vs_LCDM": -0.013701867390921052,
+      "log10_floor_tuning": null,
+      "tuning_note": "Assumes w_reh=0 & eps_V=1; left/right branches disconnected across peak x=2/gamma_chi",
+      "passes_BK18": true,
+      "passes_PACTLB_1s": false,
+      "passes_PACTLB_2s": false,
+      "passes_BK18_and_PACTLB_1s": false,
       "passes_BK18_and_PACTLB_2s": false,
       "dneff_GW_compatible": true,
-      "w0_range": "[-1, -0.33] (gamma_chi < sqrt(2))",
-      "beats_LCDM_on_DESI_DR2_U3": false
+      "beats_LCDM_dchi2_lt_0": true,
+      "beats_LCDM_dchi2_lt_minus2": false,
+      "cpl_level_dchi2": false,
+      "no_extreme_floor_tuning": true,
+      "passes_all_trilemma_criteria": false
     },
     {
-      "paradigm": "Alpha-attractor Exp-model II (3alpha=7, 2605.00735)",
-      "ns_max_allowed": 0.9682001455965367,
-      "r_at_benchmark": 0.006710123224628246,
+      "paradigm": "Alpha-attractor Exp-II (3alpha=7, coupled T_reh_min)",
+      "benchmark_point": "3alpha=7, gamma=122.750, T_reh=3.38e+06 GeV, phi_f=-26.87 M_Pl",
+      "source_ref": {
+        "coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=7,is_gw_ceiling_benchmark]"
+      },
+      "N_star": 62.85617016977275,
+      "ns_at_benchmark": 0.9679441232754517,
+      "r_at_benchmark": 0.006821542652131515,
+      "z_PACTLB": -1.8693755072201188,
+      "dneff_GW_at_benchmark": 0.1373654687798619,
+      "w0_at_benchmark": -0.9567802054352118,
+      "dchi2_vs_LCDM": -2.474349443087533,
+      "log10_floor_tuning": null,
+      "tuning_note": "Single coupled point (M^2=2.27e-10 M_Pl^4, no-backreaction freeze-out)",
+      "passes_BK18": true,
+      "passes_PACTLB_1s": false,
+      "passes_PACTLB_2s": true,
+      "passes_BK18_and_PACTLB_1s": false,
       "passes_BK18_and_PACTLB_2s": true,
       "dneff_GW_compatible": true,
-      "w0_range": "-0.8970 (best ODE tested)",
-      "beats_LCDM_on_DESI_DR2_U3": true
+      "beats_LCDM_dchi2_lt_0": true,
+      "beats_LCDM_dchi2_lt_minus2": true,
+      "cpl_level_dchi2": false,
+      "no_extreme_floor_tuning": true,
+      "passes_all_trilemma_criteria": false
     },
     {
       "paradigm": "Mishra-Sahni Logarithmic-QI (2402.04316 Eq. 4.12)",
-      "ns_max_allowed": 0.9757019187824344,
+      "benchmark_point": "N_e=55 (w_re=0, T_reh=9.68e+13 GeV), floor m/m_p-1=2.43e-111",
+      "source_ref": {
+        "inflation": "theorem_4.log_qi_and_chaotic_qi.slow_roll_table[N_e=55]",
+        "late_time": "exact floor w0=-1"
+      },
+      "N_star": 55.0,
+      "ns_at_benchmark": 0.9757019187824344,
       "r_at_benchmark": 0.027290073130825987,
+      "z_PACTLB": 0.4123290536571593,
+      "dneff_GW_at_benchmark": 0.0,
+      "w0_at_benchmark": -1.0,
+      "dchi2_vs_LCDM": 0.0,
+      "log10_floor_tuning": -110.61385334038592,
+      "tuning_note": "m/m_p - 1 ~ 10^{-110.61} (m < m_p gives AdS)",
+      "passes_BK18": true,
+      "passes_PACTLB_1s": true,
+      "passes_PACTLB_2s": true,
+      "passes_BK18_and_PACTLB_1s": true,
       "passes_BK18_and_PACTLB_2s": true,
       "dneff_GW_compatible": true,
-      "w0_range": "-1.000 (floor; delta_m/m_p ~ 1e-111)",
-      "beats_LCDM_on_DESI_DR2_U3": false
+      "beats_LCDM_dchi2_lt_0": false,
+      "beats_LCDM_dchi2_lt_minus2": false,
+      "cpl_level_dchi2": false,
+      "no_extreme_floor_tuning": false,
+      "passes_all_trilemma_criteria": false
     },
     {
       "paradigm": "Mishra-Sahni Chaotic-QI (2402.04316 Eq. 4.8)",
-      "ns_max_allowed": 0.9773590909090909,
+      "benchmark_point": "N*=55 (w_re=0), p=p_max=0.2481, origin V(0)=rho_DE",
+      "source_ref": {
+        "inflation": "theorem_4.log_qi_and_chaotic_qi.chaotic_qi_eq48_N55",
+        "late_time": "exact origin w0=-1"
+      },
+      "N_star": 55.0,
+      "ns_at_benchmark": 0.9773590909090909,
       "r_at_benchmark": 0.036,
+      "z_PACTLB": 0.8997326203208367,
+      "dneff_GW_at_benchmark": 0.0,
+      "w0_at_benchmark": -1.0,
+      "dchi2_vs_LCDM": 0.0,
+      "log10_floor_tuning": -111.05507310864998,
+      "tuning_note": "(M/mu)^{2p} floor ratio ~ 10^{-111} for V(0)=rho_DE",
+      "passes_BK18": true,
+      "passes_PACTLB_1s": true,
+      "passes_PACTLB_2s": true,
+      "passes_BK18_and_PACTLB_1s": true,
       "passes_BK18_and_PACTLB_2s": true,
       "dneff_GW_compatible": true,
-      "w0_range": "-1.000 (oscillates around origin)",
-      "beats_LCDM_on_DESI_DR2_U3": false
+      "beats_LCDM_dchi2_lt_0": false,
+      "beats_LCDM_dchi2_lt_minus2": false,
+      "cpl_level_dchi2": false,
+      "no_extreme_floor_tuning": false,
+      "passes_all_trilemma_criteria": false
     }
   ],
-  "baseline_cpl_dchi2_vs_lcdm": -13.72387363620409
+  "supplemental_exp2_3a3_matched": {
+    "paradigm": "Alpha-attractor Exp-II (3alpha=3, coupled T_reh_min, supplemental)",
+    "benchmark_point": "3alpha=3, gamma=117.533, T_reh=3.65e+06 GeV, phi_f=-29.21 M_Pl",
+    "source_ref": {
+      "coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=3,is_gw_ceiling_benchmark]"
+    },
+    "N_star": 62.406584780197306,
+    "ns_at_benchmark": 0.9679942821839941,
+    "r_at_benchmark": 0.0030026562721960377,
+    "z_PACTLB": -1.8546228870605805,
+    "dneff_GW_at_benchmark": 0.13733472222886303,
+    "w0_at_benchmark": -0.8997910701766668,
+    "dchi2_vs_LCDM": -3.4979958026043363,
+    "log10_floor_tuning": null,
+    "tuning_note": "Single coupled point (M^2=9.70e-11 M_Pl^4, no-backreaction freeze-out)",
+    "passes_BK18": true,
+    "passes_PACTLB_1s": false,
+    "passes_PACTLB_2s": true,
+    "passes_BK18_and_PACTLB_1s": false,
+    "passes_BK18_and_PACTLB_2s": true,
+    "dneff_GW_compatible": true,
+    "beats_LCDM_dchi2_lt_0": true,
+    "beats_LCDM_dchi2_lt_minus2": true,
+    "cpl_level_dchi2": false,
+    "no_extreme_floor_tuning": true,
+    "passes_all_trilemma_criteria": false
+  },
+  "baseline_cpl_dchi2_vs_lcdm": -13.72387363620409,
+  "scope_note": "Table rows are built strictly from matched parameter points with dynamically computed boolean flags. Conclusions are restricted to the tested benchmark potentials, priors, and reheating/freeze-out assumptions; marginal tilt pulls (e.g. Exp-II ~ -1.9 sigma, PV gen ~ +1.5 sigma) are not exclusions at 2 sigma."
 }

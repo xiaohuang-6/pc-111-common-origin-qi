@@ -100,217 +100,473 @@ def exact_symbolic_and_2605_audit() -> dict:
     }
 
 
+def _exact_exp_inflation(alpha: float, gamma: float, N_target: float) -> dict:
+    """Exact slow-roll observables for the full tanh potential V = M^2 exp(-2*gamma*y/(1+y))
+    where y = exp(-2*phi/sqrt(6*alpha)). Valid for both Exp-I and Exp-II during inflation
+    (Exp-II differs by exp(-2*gamma) ~ 1e-104 on the inflationary plateau).
+    """
+    s = math.sqrt(3.0 * alpha) / (2.0 * gamma)
+    if s >= 0.25:
+        raise ValueError(f"gamma={gamma} too small for alpha={alpha} (s={s} >= 0.25)")
+    # Exact eps_V(y) = 1 root: s*y^2 + (2s - 1)*y + s = 0, smaller positive root
+    y_end = ((1.0 - 2.0 * s) - math.sqrt(1.0 - 4.0 * s)) / (2.0 * s)
+    sq = math.sqrt(6.0 * alpha)
+    phi_end = -0.5 * sq * math.log(y_end)
+
+    def N_of_y(y: float) -> float:
+        return (3.0 * alpha / (4.0 * gamma)) * ((1.0 / y - 1.0 / y_end) + 2.0 * math.log(y_end / y) + (y_end - y))
+
+    # Solve N_of_y(y_star) = N_target (y_star < y_end)
+    lo = y_end * 1e-5
+    hi = y_end * (1.0 - 1e-12)
+    while N_of_y(lo) < N_target:
+        lo *= 0.1
+    y_star = brentq(lambda y: N_of_y(y) - N_target, lo, hi, xtol=1e-15, rtol=1e-14)
+    # Exact slow-roll parameters for V(phi) = M^2 exp(-2*gamma*y/(1+y))
+    # V'/V = (4*gamma/sq) * y / (1+y)^2
+    # V''/V = (V'/V)^2 + (d/dphi)(V'/V) = (4*gamma/sq)^2 * y^2/(1+y)^4 - (8*gamma/sq^2) * y*(1-y)/(1+y)^3
+    vp_v = (4.0 * gamma / sq) * y_star / ((1.0 + y_star) ** 2)
+    eps_s = 0.5 * vp_v * vp_v
+    eta_s = vp_v * vp_v - (4.0 * gamma / (3.0 * alpha)) * y_star * (1.0 - y_star) / ((1.0 + y_star) ** 3)
+    ns_s = 1.0 - 6.0 * eps_s + 2.0 * eta_s
+    r_s = 16.0 * eps_s
+    # Exact potential ratio V_* / V_end and Hubble ratio H_* / H_end (with rho_end = (3/2) V_end, NOT inverted!)
+    ln_V_ratio = 2.0 * gamma * (y_end / (1.0 + y_end) - y_star / (1.0 + y_star))
+    ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_s)) + 0.5 * ln_V_ratio
+    # Exact A_s = V_* / (24 pi^2 M_Pl^4 eps_*) with V_* = M^2 exp(-2*gamma*y_star/(1+y_star))
+    exp_vstar = 2.0 * gamma * y_star / (1.0 + y_star)
+    M2_over_MPl4 = 24.0 * math.pi * math.pi * A_S_OBS * eps_s * math.exp(exp_vstar)
+    H_star_gev = math.sqrt(M2_over_MPl4 * math.exp(-exp_vstar) / (3.0 - eps_s)) * M_PL_RED_GEV
+    H_end_gev = H_star_gev / math.exp(ln_hs_he)
+    return {
+        "y_end": y_end, "y_star": y_star, "phi_end_MPl": phi_end,
+        "eps_star": eps_s, "eta_star": eta_s, "ns": ns_s, "r": r_s,
+        "ln_Vstar_over_Vend": ln_V_ratio,
+        "ln_Hstar_over_Hend": ln_hs_he,
+        "M2_over_MPl4": M2_over_MPl4,
+        "H_star_GeV": H_star_gev, "H_end_GeV": H_end_gev,
+    }
+
+
+def _exact_bg_ode_check(alpha: float, gamma: float, N_target: float) -> dict:
+    """Exact inflationary background ODE check (stopping at eps_H = 1, not eps_V = 1)
+    for the full tanh potential V = M^2 exp(-2*gamma/(1 + exp(2*phi/sqrt(6*alpha)))).
+    """
+    sq = math.sqrt(6.0 * alpha)
+    sr = _exact_exp_inflation(alpha, gamma, N_target + 10.0)
+    phi0 = -0.5 * sq * math.log(sr["y_star"])
+    dp0 = -(4.0 * gamma / sq) * sr["y_star"] / ((1.0 + sr["y_star"]) ** 2)
+
+    def rhs(_N, y):
+        p, dp = y
+        u = math.exp(-2.0 * p / sq)
+        vp_v = (4.0 * gamma / sq) * u / ((1.0 + u) ** 2)
+        return [dp, -(3.0 - 0.5 * dp * dp) * (dp + vp_v)]
+
+    def ev_end(_N, y):
+        return 0.5 * y[1] * y[1] - 1.0
+
+    ev_end.terminal = True
+    ev_end.direction = 1
+    sol = solve_ivp(rhs, (0.0, 140.0), [phi0, dp0], events=ev_end, method="DOP853", rtol=1e-12, atol=1e-14, dense_output=True)
+    N_end = float(sol.t_events[0][0])
+    p_end, dp_end = sol.y_events[0][0]
+    p_s, dp_s = sol.sol(N_end - N_target)
+    u_end = math.exp(-2.0 * float(p_end) / sq)
+    u_s = math.exp(-2.0 * float(p_s) / sq)
+    eps_H_s = 0.5 * float(dp_s) ** 2
+    ln_V_ratio = 2.0 * gamma * (u_end / (1.0 + u_end) - u_s / (1.0 + u_s))
+    ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_H_s)) + 0.5 * ln_V_ratio
+    vp_v_s = (4.0 * gamma / sq) * u_s / ((1.0 + u_s) ** 2)
+    ddp_s = -(3.0 - eps_H_s) * (float(dp_s) + vp_v_s)
+    eps2 = 2.0 * ddp_s / float(dp_s)
+    return {
+        "N_target": N_target,
+        "ln_Hstar_over_Hend_bg_ode": ln_hs_he,
+        "ns_bg_ode": 1.0 - 2.0 * eps_H_s - eps2,
+        "r_bg_ode": 16.0 * eps_H_s,
+        "phi_end_bg_ode": float(p_end),
+    }
+
+
 def alpha_attractor_inflation_and_gw_scan() -> dict:
-    """Compute exact (n_s, r, N_*, Delta N_eff^GW) for alpha-attractors under kination w = 1
-    using our first-principles GW ceiling (Theorem 1).
+    """Compute exact (n_s, r, N_*, T_reh_min) for alpha-attractors under kination w = 1
+    using Theorem 1's GW ceiling with:
+      1. Corrected end-density factor H_*^2/H_end^2 = (2/(3-eps_*)) * (V_*/V_end) (NOT 3/2!).
+      2. Full potential ratio V_*/V_end = exp(2*gamma*(y_end/(1+y_end) - y_star/(1+y_star))).
+      3. Finite lower endpoint k_eq = sqrt(2) k_{r,eq} of the GW integral.
+      4. Cross-check against exact inflationary background ODE stopping at eps_H = 1.
     """
     dneff_strict = t1mod.exact_one_sided_dneff_95(2.89, 0.11, 3.044)
     gw_strict = t1mod.gw_kination_universal_nstar(1.0, dneff_strict)
     gw_cons = t1mod.gw_kination_universal_nstar(1.0, 0.17)
 
-    # Exact background slow-roll formula for E-model / Exp-model-I/II:
-    # n_s = 1 - 2 / N_* (plus exact correction: check exact V(phi) = exp(-2g e^{-2phi/sqrt(6a)}))
     rows = []
+    bg_checks = []
     for a3 in [1, 2, 3, 5, 6, 7]:
         al = a3 / 3.0
-        for label, N_cap in [("strict_0p1374", gw_strict["N_star_univ"]), ("cons_0p17", gw_cons["N_star_univ"])]:
-            # Exact H_*/H_end correction: V_end/V_* = exp(-sqrt(3a)) => ln(H_*/H_end) = +sqrt(3a)/4!
-            # Wait: check! H_*^2/H_end^2 = (V_*/V_end) * (3/(3 - eps_end)) = (3/2) * exp(sqrt(3a))
-            # => ln(H_*/H_end) = 0.5*ln(1.5) + sqrt(3a)/2!
-            # Wait: compute exact N_max = N_univ + ln(H_*/H_end)!
-            ln_hs_he = 0.5 * math.log(1.5) + 0.5 * math.sqrt(3.0 * al)
-            N_max = N_cap + ln_hs_he
-            # Solve exact slow-roll for V = M^2 exp(-2 g exp(-2 phi/sqrt(6a))) with g = 120:
-            g_val = 120.0
-            sq = math.sqrt(6.0 * al)
-            # eps = 1 => e^{-2 phi_end / sq} = sqrt(3a)/(2g)
-            y_end = math.sqrt(3.0 * al) / (2.0 * g_val)
-            # N = int y^{-2} (3a/(4g)) dy = (3a/(4g)) * (1/y_* - 1/y_end)
-            y_star = 1.0 / (1.0 / y_end + (4.0 * g_val / (3.0 * al)) * N_max)
-            eps_s = (4.0 * g_val * g_val / (3.0 * al)) * y_star * y_star
-            eta_s = -(4.0 * g_val / (3.0 * al)) * y_star * (1.0 - 2.0 * g_val * y_star)
-            ns_s = 1.0 - 6.0 * eps_s + 2.0 * eta_s
-            r_s = 16.0 * eps_s
-            # Also check exact T_reh at the ceiling (from A_s = 2.13e-9 -> V_* = 24 pi^2 A_s eps_s M_Pl^4)
-            H_star = math.sqrt(8.0 * math.pi * math.pi * A_S_OBS * eps_s) * M_PL_RED_GEV
-            H_end = H_star / math.exp(ln_hs_he)
-            # Exact phi_f (no backreaction) from kination -> RD equality at T_reh_min:
-            # Using GW bound (w=1, exp_pow=1/3 => 1/exp_pow = 3.0): rho_r = rho_e * [gw_pref * (rho_e/M_Pl^4) / (K_DNEFF * dneff)]^3
-            rho_e = 3.0 * H_end ** 2 * M_PL_RED_GEV ** 2
-            gw_pref_f = (t1mod.OMEGA_G0_H2 * (106.75 / 2.0) * (3.938 / 106.75) ** (4.0 / 3.0) * (4.0 / math.pi)) / (36.0 * math.pi ** 2)
-            dn_use = dneff_strict if label == "strict_0p1374" else 0.17
-            rho_r = rho_e * (gw_pref_f * (rho_e / M_PL_RED_GEV ** 4) / (t1mod.K_DNEFF * dn_use)) ** 3.0
+        g_val = 120.0
+        for label, gwi in [("strict_0p1374", gw_strict), ("cons_0p17", gw_cons)]:
+            N_cap = gwi["N_star_univ"]
+            gw_pref_f = gwi["gw_pref_single_fluid_equiv"]
+            lower_ep = gwi["lower_endpoint_two_fluid"]
+            dn_use = gwi["dneff_max"]
+            # Fixed-point solve N_max = N_univ + ln(H_*/H_end) + 0.25*ln(1 + sqrt(2)*eps_IR)
+            N_max = N_cap + 0.5 * math.log(2.0 / 3.0) + 0.5 * math.sqrt(3.0 * al)
+            for _ in range(40):
+                sr = _exact_exp_inflation(al, g_val, N_max)
+                rho_e = 3.0 * sr["H_end_GeV"] ** 2 * M_PL_RED_GEV ** 2
+                eps_ir = gw_pref_f * (rho_e / M_PL_RED_GEV ** 4) / (t1mod.K_DNEFF * dn_use)
+                dn_ir = 0.25 * math.log1p(lower_ep * eps_ir)
+                N_next = N_cap + sr["ln_Hstar_over_Hend"] + dn_ir
+                if abs(N_next - N_max) < 1e-13:
+                    N_max = N_next
+                    break
+                N_max = N_next
+            sr = _exact_exp_inflation(al, g_val, N_max)
+            rho_e = 3.0 * sr["H_end_GeV"] ** 2 * M_PL_RED_GEV ** 2
+            eps_ir = gw_pref_f * (rho_e / M_PL_RED_GEV ** 4) / (t1mod.K_DNEFF * dn_use)
+            dn_ir = 0.25 * math.log1p(lower_ep * eps_ir)
+            rho_r = rho_e / ((lower_ep + 1.0 / eps_ir) ** 3.0)
             T_reh_min = (rho_r * 30.0 / (math.pi ** 2 * 106.75)) ** 0.25
             rows.append({
                 "three_alpha": a3, "alpha": al, "bound": label,
-                "N_max": N_max, "ns_max": ns_s, "r_at_max": r_s,
-                "z_PACTLB_max": (ns_s - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+                "N_max": N_max,
+                "ln_Hstar_over_Hend": sr["ln_Hstar_over_Hend"],
+                "ln_Vstar_over_Vend": sr["ln_Vstar_over_Vend"],
+                "eps_IR": eps_ir,
+                "delta_N_IR_two_fluid": dn_ir,
+                "ns_max": sr["ns"], "r_at_max": sr["r"],
+                "z_PACTLB_max": (sr["ns"] - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+                "H_star_GeV": sr["H_star_GeV"],
+                "H_end_GeV": sr["H_end_GeV"],
+                "M2_over_MPl4": sr["M2_over_MPl4"],
                 "T_reh_min_GeV": T_reh_min,
             })
+            if label == "strict_0p1374" and a3 in (1, 3, 7):
+                bg = _exact_bg_ode_check(al, g_val, N_max)
+                bg["three_alpha"] = a3
+                bg["alpha"] = al
+                bg["ln_hs_he_sr_minus_bg"] = sr["ln_Hstar_over_Hend"] - bg["ln_Hstar_over_Hend_bg_ode"]
+                bg["ns_sr_minus_bg"] = sr["ns"] - bg["ns_bg_ode"]
+                bg_checks.append(bg)
     return {
         "N_univ_strict_0p1374": gw_strict["N_star_univ"],
         "N_univ_cons_0p17": gw_cons["N_star_univ"],
+        "end_density_factor_note": "Corrected from inverted 3/2 to exact 2/(3 - eps_*) since rho_end = 3 H_end^2 M_Pl^2 = (3/2) V_end at eps_H = 1.",
         "alpha_attractor_ceilings": rows,
+        "bg_ode_cross_checks_epsH1": bg_checks,
         "kallosh_linde_Ne70_ns": 1.0 - 2.0 / 70.0,
         "kallosh_linde_Ne70_excess_efolds_over_0p17": 70.0 - gw_cons["N_star_univ"],
     }
 
 
-def phi_f_from_Treh(alpha: float, gamma: float, T_reh_GeV: float, H_end_GeV: float) -> float:
+def phi_f_from_Treh(alpha: float, gamma: float, T_reh_GeV: float, H_end_GeV: float, phi_end_MPl: float | None = None) -> float:
     """Analytic kination + RD freeze-out position phi_f (in M_Pl) assuming no backreaction
     (cf. 2605.00735 Eq. 25, Akrami et al. 2018 Eq. 3.12):
-    From epsilon = 1 at phi_end = (sqrt(6a)/2)*ln(2g/sqrt(3a)), rolling in the negative direction
-    with dx/dN = -sqrt(6), across N_kin = (1/6)*ln(rho_end/rho_reh) e-folds of kination plus
-    residual Hubble friction sqrt(6)*arcsinh(1) (note sqrt(6)*arcsinh(sqrt(Om_k/Om_r)) at equality = sqrt(6)*ln(1+sqrt(2))).
+    From phi_end rolling in the negative direction with dx/dN = -sqrt(6) across
+    N_kin = (1/6)*ln(rho_end/rho_reh) e-folds of kination plus residual Hubble friction sqrt(6)*asinh(1).
     """
-    phi_end = 0.5 * math.sqrt(6.0 * alpha) * math.log(2.0 * gamma / math.sqrt(3.0 * alpha))
+    if phi_end_MPl is None:
+        phi_end_MPl = 0.5 * math.sqrt(6.0 * alpha) * math.log(2.0 * gamma / math.sqrt(3.0 * alpha))
     rho_end = 3.0 * H_end_GeV ** 2 * M_PL_RED_GEV ** 2
     rho_reh = (math.pi ** 2 / 30.0) * 106.75 * T_reh_GeV ** 4
     if rho_reh >= rho_end:
-        return phi_end
+        return phi_end_MPl
     N_kin = (1.0 / 6.0) * math.log(rho_end / rho_reh)
-    # Free rolling from end of inflation (initial kinetic ~ (1/3) rho_end -> full kination quickly)
-    # Delta phi = -sqrt(6) * N_kin - sqrt(6) * arcsinh(1)
-    # Exact match at phi_pre = phi_end - sqrt(6)*(N_kin):
-    return phi_end - math.sqrt(6.0) * (N_kin + math.asinh(1.0))
+    return phi_end_MPl - math.sqrt(6.0) * (N_kin + math.asinh(1.0))
 
 
-def integrate_exp_model(model: str, alpha: float, phi_f: float, data: dict, lcdm_ref: dict, gamma_init: float = 120.0) -> dict:
-    """Integrate Exp-model-I (V0=0) or Exp-model-II (V0=-M^2 e^{-2g}) from z=1e5 to z=0.
-    For Exp-I/II with fixed M^2 = 5.3e-10 M_Pl^4 (A_s match), shoot gamma to hit Omega_phi_0 = Ode0!
+def _coupled_infl_and_freezeout(alpha: float, gamma: float, T_reh_GeV: float, gw_info: dict) -> dict:
+    """Solve self-consistent inflationary N_*, M^2, H_*, H_end, phi_end, phi_f, ns, r, and
+    finite-lower-endpoint dNeff_GW for (alpha, gamma, T_reh_GeV).
     """
-    wb, wbc, h = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
+    N_star = 62.0
+    g_star = 106.75
+    rho_reh = (math.pi ** 2 / 30.0) * g_star * (T_reh_GeV ** 4)
+    for _ in range(30):
+        sr = _exact_exp_inflation(alpha, gamma, N_star)
+        rho_end = 3.0 * (sr["H_end_GeV"] ** 2) * (M_PL_RED_GEV ** 2)
+        if rho_reh >= rho_end:
+            a_end_reh = 1.0
+            T_eff = (rho_end * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
+        else:
+            a_end_reh = (rho_reh / rho_end) ** (1.0 / 6.0)
+            T_eff = T_reh_GeV
+        a_reh_a0 = (t1mod.G_S0 / g_star) ** (1.0 / 3.0) * (t1mod.T0_GEV / T_eff)
+        N_next = math.log(sr["H_star_GeV"] / t1mod.K_PIVOT_GEV) + math.log(a_end_reh) + math.log(a_reh_a0)
+        if abs(N_next - N_star) < 1e-12:
+            N_star = N_next
+            break
+        N_star = N_next
+    sr = _exact_exp_inflation(alpha, gamma, N_star)
+    rho_end = 3.0 * (sr["H_end_GeV"] ** 2) * (M_PL_RED_GEV ** 2)
+    phi_f = phi_f_from_Treh(alpha, gamma, T_reh_GeV, sr["H_end_GeV"], phi_end_MPl=sr["phi_end_MPl"])
+    lower_ep = gw_info["lower_endpoint_two_fluid"]
+    gw_pref_f = gw_info["gw_pref_single_fluid_equiv"]
+    k_pow = (rho_end / max(rho_reh, 1e-300)) ** (1.0 / 3.0) if rho_reh < rho_end else lower_ep
+    dneff_gw = gw_pref_f * (rho_end / (M_PL_RED_GEV ** 4)) * max(0.0, k_pow - lower_ep) / t1mod.K_DNEFF
+    out = dict(sr)
+    out.update({
+        "N_star": N_star,
+        "phi_f_MPl": phi_f,
+        "rho_end_GeV4": rho_end,
+        "rho_reh_GeV4": rho_reh,
+        "dneff_GW_two_fluid": dneff_gw,
+    })
+    return out
+
+
+def _solve_coupled_exp_for_cosmo(model: str, alpha: float, T_reh_GeV: float, wb: float, wbc: float, h: float, data: dict, gw_info: dict, gamma_guess: float | None = None) -> dict:
+    """For a given trial cosmology (wb, wbc, h), solve for gamma using the exact critical
+    density 3 M_Pl^2 H_0^2, the exact inflation-normalized potential M^2(alpha, gamma, N_*, A_s),
+    and the exact freeze-out position phi_f(alpha, gamma, T_reh, H_end) so that Omega_phi(z=0) == Omega_DE,0.
+    """
     Om = (wbc + cl.OMEGA_NU_MASS) / (h * h)
     Or = cl.OMEGA_R_TOT / (h * h)
     Ode0 = 1.0 - Om - Or
+    H0_GeV = (100.0 * h / cl.C_KM_S) * t1mod.MPC_INV_GEV
     sq = math.sqrt(6.0 * alpha)
     N0 = -math.log(1.0 + 1.0e5)
-    # Scale V_norm(phi) = c0 * shape(phi; gamma). Since at fixed phi_f << -sq,
-    # Exp-I: V(phi) = M^2 exp(g(tanh(phi/sq)-1)) ~ M^2 exp(-2g) exp(2g e^{2phi/sq}) => c0 fixed by shooting
-    # Equivalent and numerically overflow-free: normalize shape at phi_f to 1, shoot normalization c0!
-    # (Remember changing gamma at phi_f << -sq only shifts ln(M^2/rho_DE) ~ 2*gamma = 260, changing V'/V by O(e^{2phi/sq})!)
-    # Let's include the EXACT gamma determined by V_norm(phi_f) / M^2_inf = Ode0 * 3 H0^2 / M^2_inf!
-    M2_inf_over_3H02 = (5.3e-10 * M_PL_RED_GEV ** 4) / (3.0 * (68.0 / 299792.458 * 6.392476e-39) ** 2)
-    ln_ratio = math.log(M2_inf_over_3H02 / Ode0)  # ~ 274
-    if model == "ExpI":
-        # 1 - tanh(phi_f/sq) = 2/(1 + e^{2 phi_f/sq}) -> gamma ~ ln_ratio / (1 - tanh(phi_f/sq))
-        gamma_est = ln_ratio / (1.0 - math.tanh(phi_f / sq))
-    else:
-        # Exp-II: M^2 e^{-2g} (e^{g(tanh+1)} - 1) ~ M^2 e^{-2g} * g * (tanh+1) -> 2g ~ ln_ratio
-        gamma_est = 0.5 * ln_ratio
+    Ns = np.linspace(N0, 0.0, 2000)
 
-    def pot_and_dpot(p: float, c0: float):
-        th = math.tanh(p / sq)
-        ch = math.cosh(p / sq)
-        sech2 = 1.0 / (ch * ch) if abs(p / sq) < 350 else 0.0
-        if model == "ExpI":
-            arg = gamma_est * (th - math.tanh(phi_f / sq))
-            arg = max(-700.0, min(700.0, arg))
-            vp = c0 * math.exp(arg)
-            dvp = 3.0 * (vp * gamma_est * sech2 / sq)
+    def pot_and_dpot_log(p: float, gamma: float, ln_M2_3Mpl2H02: float):
+        # Stable log-space evaluation of v(p) = V(p) / (3 M_Pl^2 H_0^2) and dvp = 3 * dV/dp / (3 M_Pl^2 H_0^2)
+        z = 2.0 * p / sq
+        if z >= 0.0:
+            ez = math.exp(-min(z, 700.0))
+            t_p = 1.0 / (1.0 + ez)
+            one_m_t = ez / (1.0 + ez)
         else:
-            t_p = th + 1.0  # = 2/(1 + e^{-2p/sq})
-            t_f = math.tanh(phi_f / sq) + 1.0
-            # Stable evaluation for small g*t
-            def sh(t):
-                x = gamma_est * t
-                return math.expm1(x) if x < 50.0 else math.exp(min(x, 700.0))
-            sf = sh(t_f)
-            x_p = gamma_est * t_p
-            if x_p < 50.0:
-                vp = c0 * (math.expm1(x_p) / sf)
-                dvp = 3.0 * (c0 * (math.exp(x_p) / sf) * gamma_est * sech2 / sq)
+            ez = math.exp(max(z, -700.0))
+            t_p = ez / (1.0 + ez)
+            one_m_t = 1.0 / (1.0 + ez)
+        t_prod = t_p * one_m_t  # = (1/4) sech^2(p/sq)
+        if model == "ExpI":
+            ln_v = ln_M2_3Mpl2H02 - 2.0 * gamma * one_m_t
+            if ln_v > 650.0:
+                vp = math.exp(650.0)
+            elif ln_v < -700.0:
+                vp = 0.0
             else:
-                vp = c0 * (math.exp(min(x_p, 700.0)) / sf)
-                dvp = 3.0 * (vp * gamma_est * sech2 / sq)
+                vp = math.exp(ln_v)
+            dvp = 3.0 * vp * (4.0 * gamma / sq) * t_prod
+        else:
+            x_p = 2.0 * gamma * t_p
+            ln_base = ln_M2_3Mpl2H02 - 2.0 * gamma
+            if x_p < 50.0:
+                em1 = math.expm1(x_p)
+                if em1 <= 0.0:
+                    vp = 0.0
+                else:
+                    ln_v = ln_base + math.log(em1)
+                    vp = math.exp(min(ln_v, 650.0)) if ln_v > -700.0 else 0.0
+                ln_exp = ln_base + x_p
+                v_exp = math.exp(min(ln_exp, 650.0)) if ln_exp > -700.0 else 0.0
+            else:
+                ln_v = ln_base + x_p
+                vp = math.exp(min(ln_v, 650.0)) if ln_v > -700.0 else 0.0
+                v_exp = vp
+            dvp = 3.0 * v_exp * (4.0 * gamma / sq) * t_prod
         return vp, dvp
 
-    def run_c0(c0: float):
+    def eval_gamma(gamma: float, dense: bool = False):
+        inf = _coupled_infl_and_freezeout(alpha, gamma, T_reh_GeV, gw_info)
+        # EXACT critical density 3 * M_Pl^2 * H_0^2!
+        M2_over_3Mpl2H02 = inf["M2_over_MPl4"] * ((M_PL_RED_GEV / H0_GeV) ** 2) / 3.0
+        ln_M2_3Mpl2H02 = math.log(M2_over_3Mpl2H02)
+        pf = inf["phi_f_MPl"]
+
         def rhs(N, y):
             p, dp = y
             e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
-            vp, dvp = pot_and_dpot(p, c0)
+            vp, dvp = pot_and_dpot_log(p, gamma, ln_M2_3Mpl2H02)
             E2 = (Or * e4 + Om * e3 + vp) / max(1e-12, 1.0 - dp * dp / 6.0)
             damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
             return [dp, -damp * dp - dvp / E2]
-        sol = solve_ivp(rhs, (N0, 0.0), [phi_f, 0.0], method="DOP853", rtol=1e-10, atol=1e-12, max_step=0.05)
-        p, dp = sol.y[0, -1], sol.y[1, -1]
-        vp, _ = pot_and_dpot(p, c0)
-        E2 = (Or + Om + vp) / max(1e-12, 1.0 - dp * dp / 6.0)
-        kin = E2 * dp * dp / 6.0
-        return (kin + vp) / E2 - Ode0, E2, (kin - vp) / (kin + vp), p, dp
 
-    # Note: for Exp-I when phi_f is in the steep cliff (V'/V >> 1), the field rapidly rolls down
-    # to the lower exponential shoulder where V -> c0 * exp(-gamma*(1+tanh(phi_f/sq))), so use
-    # Radau (stiff-safe) if needed and expand hi gently on log scale.
-    lo, hi = 0.05 * Ode0, 5.0 * Ode0
-    f_lo = run_c0(lo)[0]
-    while f_lo > 0.0 and lo > 1e-8 * Ode0:
-        lo *= 0.1
-        f_lo = run_c0(lo)[0]
-    f_hi = run_c0(hi)[0]
-    while f_hi < 0.0 and hi < 1e6 * Ode0:
-        hi *= 4.0
-        f_hi = run_c0(hi)[0]
+        if not dense:
+            sol = solve_ivp(rhs, (N0, 0.0), [pf, 0.0], method="DOP853", rtol=1e-8, atol=1e-10)
+            p0, dp0 = float(sol.y[0, -1]), float(sol.y[1, -1])
+            vp0, _ = pot_and_dpot_log(p0, gamma, ln_M2_3Mpl2H02)
+            E2_0 = (Or + Om + vp0) / max(1e-12, 1.0 - dp0 * dp0 / 6.0)
+            kin0 = E2_0 * dp0 * dp0 / 6.0
+            Om_phi0 = (kin0 + vp0) / E2_0
+            return Om_phi0 - Ode0
+
+        sd = solve_ivp(rhs, (N0, 0.0), [pf, 0.0], t_eval=Ns, method="DOP853", rtol=1e-10, atol=1e-12, max_step=0.05)
+        ps, dps = sd.y[0], sd.y[1]
+        e3s, e4s = np.exp(-3.0 * Ns), np.exp(-4.0 * Ns)
+        vps = np.array([pot_and_dpot_log(float(p), gamma, ln_M2_3Mpl2H02)[0] for p in ps])
+        E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
+        rhophi = E2s * dps * dps / 6.0 + vps
+        f_de_grid = rhophi / rhophi[-1]
+        interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
+        lik = cl.chi2_tabulated_fde(
+            lambda z: np.where(-np.log(1.0 + np.asarray(z)) < N0, f_de_grid[0], interp_fde(np.clip(-np.log(1.0 + np.asarray(z)), N0, 0.0))),
+            wb, wbc, h, data, use_union3=True,
+        )
+        k0 = E2s[-1] * dps[-1] ** 2 / 6.0
+        v0 = vps[-1]
+        w0 = float((k0 - v0) / (k0 + v0))
+        km1 = E2s[-2] * dps[-2] ** 2 / 6.0
+        wm1 = float((km1 - vps[-2]) / (km1 + vps[-2]))
+        wa_eff = -(w0 - wm1) / (Ns[-1] - Ns[-2])
+        Om_phi0 = float((k0 + v0) / E2s[-1])
+        return {
+            "inf": inf,
+            "ln_M2_3Mpl2H02": ln_M2_3Mpl2H02,
+            "Om_phi_0": Om_phi0,
+            "Ode0": Ode0,
+            "E0": float(math.sqrt(E2s[-1])),
+            "phi_0_MPl": float(ps[-1]),
+            "dphi_0_MPl": float(dps[-1]),
+            "w0": w0,
+            "wa_eff": float(wa_eff),
+            "lik": lik,
+        }
+
+    step = 0.5 if gamma_guess is None else 0.1
+    if gamma_guess is None:
+        # Fast static scalar-equation estimate V(phi_f(g)) == Ode0 * 3 M_Pl^2 H_0^2 (zero ODE!)
+        def static_res(gv: float) -> float:
+            inf0 = _coupled_infl_and_freezeout(alpha, gv, T_reh_GeV, gw_info)
+            ln_m = math.log(inf0["M2_over_MPl4"] * ((M_PL_RED_GEV / H0_GeV) ** 2) / 3.0)
+            z = 2.0 * inf0["phi_f_MPl"] / sq
+            if z >= 0.0:
+                ez = math.exp(-min(z, 700.0))
+                tp, omt = 1.0 / (1.0 + ez), ez / (1.0 + ez)
+            else:
+                ez = math.exp(max(z, -700.0))
+                tp, omt = ez / (1.0 + ez), 1.0 / (1.0 + ez)
+            if model == "ExpI":
+                ln_v = ln_m - 2.0 * gv * omt
+            else:
+                xp = 2.0 * gv * tp
+                ln_v = (ln_m - 2.0 * gv) + (math.log(math.expm1(xp)) if xp < 50.0 else xp)
+            return ln_v - math.log(Ode0)
+        gamma_guess = brentq(static_res, 50.0, 170.0, xtol=1e-4, rtol=1e-4)
+    # Tight bracket around gamma_guess to avoid explosive exp(40) stiffness
+    lo, hi = max(15.0, gamma_guess - step), gamma_guess + step
+    f_lo = eval_gamma(lo)
+    f_hi = eval_gamma(hi)
+    # Note: Om_phi(0) decreases with increasing gamma (f_lo > 0 > f_hi)
+    for mult in [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]:
+        if f_lo * f_hi <= 0.0:
+            break
+        if f_lo < 0.0:
+            hi, f_hi = lo, f_lo
+            lo = max(12.0, lo - step * mult)
+            f_lo = eval_gamma(lo)
+        elif f_hi > 0.0:
+            lo, f_lo = hi, f_hi
+            hi = min(200.0, hi + step * mult)
+            f_hi = eval_gamma(hi)
     if f_lo * f_hi > 0.0:
-        raise RuntimeError(f"Bracket failed for {model} a={alpha} pf={phi_f}: f({lo})={f_lo}, f({hi})={f_hi}")
-    c_opt = brentq(lambda c: run_c0(c)[0], lo, hi, xtol=1e-12, rtol=1e-12)
-    _, E2_0, w0, p0, dp0 = run_c0(c_opt)
+        raise RuntimeError(f"gamma bracket failed for {model} a={alpha} Treh={T_reh_GeV:.3e}: f({lo})={f_lo}, f({hi})={f_hi}")
+    g_opt = brentq(eval_gamma, lo, hi, xtol=1e-8, rtol=1e-8)
+    out = eval_gamma(g_opt, dense=True)
+    out["gamma_solved"] = float(g_opt)
+    return out
 
-    Ns = np.linspace(N0, 0.0, 2000)
-    def rhs_vec(N, y):
-        p, dp = y
-        e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
-        vp, dvp = pot_and_dpot(p, c_opt)
-        E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
-        damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
-        return [dp, -damp * dp - dvp / E2]
-    sd = solve_ivp(rhs_vec, (N0, 0.0), [phi_f, 0.0], t_eval=Ns, method="DOP853", rtol=1e-10, atol=1e-12)
-    ps, dps = sd.y[0], sd.y[1]
-    e3s, e4s = np.exp(-3.0 * Ns), np.exp(-4.0 * Ns)
-    vps = np.array([pot_and_dpot(float(p), c_opt)[0] for p in ps])
-    E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
-    rhophi = E2s * dps * dps / 6.0 + vps
-    f_de_grid = rhophi / rhophi[-1]
-    interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
-    lik = cl.profile_chi2_tabulated_fde(
-        lambda z: np.where(-np.log(1.0 + np.asarray(z)) < N0, f_de_grid[0], interp_fde(np.clip(-np.log(1.0 + np.asarray(z)), N0, 0.0))),
-        [wb, wbc, h], data, use_union3=True
-    )
-    k_m1 = E2s[-2] * dps[-2] ** 2 / 6.0
-    w_m1 = float((k_m1 - vps[-2]) / (k_m1 + vps[-2]))
-    wa_eff = -(w0 - w_m1) / (Ns[-1] - Ns[-2])
+
+def integrate_exp_model_coupled(model: str, alpha: float, T_reh_GeV: float, data: dict, lcdm_ref: dict, gw_info: dict) -> dict:
+    """Profile (wb, wbc, h) while re-solving gamma, M^2(A_s), H_end, and phi_f(T_reh, H_end, gamma)
+    self-consistently with 3 M_Pl^2 H_0^2 at every trial cosmology!
+    """
+    from scipy.optimize import minimize
+
+    wb0, wbc0, h0 = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
+    init_sol = _solve_coupled_exp_for_cosmo(model, alpha, T_reh_GeV, wb0, wbc0, h0, data, gw_info)
+    g_cache = [init_sol["gamma_solved"]]
+
+    def obj(params):
+        wb, wbc, h = params
+        if not (0.018 < wb < 0.028 and 0.08 < wbc < 0.20 and 0.45 < h < 0.90):
+            return 1e12
+        sol = _solve_coupled_exp_for_cosmo(model, alpha, T_reh_GeV, wb, wbc, h, data, gw_info, gamma_guess=g_cache[0])
+        g_cache[0] = sol["gamma_solved"]
+        return sol["lik"]["chi2_tot"]
+
+    res_opt = minimize(obj, [wb0, wbc0, h0], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5, "maxiter": 100})
+    wb_b, wbc_b, h_b = [float(x) for x in res_opt.x]
+    sol_b = _solve_coupled_exp_for_cosmo(model, alpha, T_reh_GeV, wb_b, wbc_b, h_b, data, gw_info, gamma_guess=g_cache[0])
+    inf = sol_b["inf"]
+    print(f"    done {model} 3a={int(round(3*alpha))} Treh={T_reh_GeV:.2e}: g={sol_b['gamma_solved']:.4f}, phi_f={inf['phi_f_MPl']:.2f}, w0={sol_b['w0']:.5f}, dchi2={sol_b['lik']['chi2_tot']-lcdm_ref['chi2']:+.4f}", flush=True)
     return {
-        "model": model, "alpha": alpha, "gamma_est": gamma_est, "phi_f_MPl": phi_f,
-        "phi_0_MPl": float(p0), "dphi_0_MPl": float(dp0),
-        "w0": float(w0), "wa_eff": float(wa_eff),
+        "fit_mode": "coupled_inflation_norm_freezeout_gamma_solved_per_trial_cosmology_3Mpl2H02",
+        "model": model,
+        "three_alpha": int(round(3.0 * alpha)),
+        "alpha": alpha,
+        "T_reh_GeV": T_reh_GeV,
+        "gamma_solved": sol_b["gamma_solved"],
+        "M2_over_MPl4": inf["M2_over_MPl4"],
+        "ln_M2_over_3Mpl2H02": sol_b["ln_M2_3Mpl2H02"],
+        "H_star_GeV": inf["H_star_GeV"],
+        "H_end_GeV": inf["H_end_GeV"],
+        "N_star": inf["N_star"],
+        "ns": inf["ns"],
+        "r": inf["r"],
+        "z_PACTLB": (inf["ns"] - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+        "dneff_GW_two_fluid": inf["dneff_GW_two_fluid"],
+        "phi_end_MPl": inf["phi_end_MPl"],
+        "phi_f_MPl": inf["phi_f_MPl"],
+        "phi_0_MPl": sol_b["phi_0_MPl"],
+        "dphi_0_MPl": sol_b["dphi_0_MPl"],
+        "Om_phi_0_minus_Ode0": sol_b["Om_phi_0"] - sol_b["Ode0"],
+        "E0_minus_1": sol_b["E0"] - 1.0,
+        "w0": sol_b["w0"],
+        "wa_eff": sol_b["wa_eff"],
         "w_inf_theory": -1.0 if model == "ExpI" else (-1.0 + 2.0 / (9.0 * alpha)),
-        "chi2_tot": lik["chi2_tot"], "dchi2_vs_LCDM": lik["chi2_tot"] - lcdm_ref["chi2"],
+        "best_wb": wb_b,
+        "best_wbc": wbc_b,
+        "best_h": h_b,
+        "chi2_tot": sol_b["lik"]["chi2_tot"],
+        "dchi2_vs_LCDM": sol_b["lik"]["chi2_tot"] - lcdm_ref["chi2"],
     }
 
 
 def main():
     sym_audit = exact_symbolic_and_2605_audit()
     gw_scan = alpha_attractor_inflation_and_gw_scan()
+    dneff_strict = t1mod.exact_one_sided_dneff_95(2.89, 0.11, 3.044)
+    gw_strict = t1mod.gw_kination_universal_nstar(1.0, dneff_strict)
     data = cl.load_bundle()
     lcdm_ref = cl.fit_cpl_and_lcdm(data, use_union3=True)["LCDM"]
 
-    # Map T_reh -> phi_f -> late-time ODE across Exp-I and Exp-II
-    # Representative H_end ~ 1e13 GeV for alpha ~ 1..7/3
-    H_end = 1.0e13
+    # Fully coupled (M^2, H_end, phi_f(T_reh, gamma), gamma, 3 M_Pl^2 H_0^2) ODE runs
+    # Including exact T_reh_min(strict_0p1374) rows for Exp-II 3alpha=7 and 3alpha=3!
+    ceil_map = {
+        r["three_alpha"]: r
+        for r in gw_scan["alpha_attractor_ceilings"]
+        if r["bound"] == "strict_0p1374"
+    }
     ode_runs = []
     for model, a3, Tr_list in [
         ("ExpI", 5, [1e7, 1e10, 1e12]),
         ("ExpI", 3, [1e7, 1e10, 1e12]),
-        ("ExpII", 7, [1e7, 1e8, 1e10, 1e12]),
-        ("ExpII", 3, [1e7, 1e10, 1e12]),
+        ("ExpII", 7, [ceil_map[7]["T_reh_min_GeV"], 1e7, 1e8, 1e10, 1e12]),
+        ("ExpII", 3, [ceil_map[3]["T_reh_min_GeV"], 1e7, 1e10, 1e12]),
         ("ExpII", 2, [1e7, 1e10]),
     ]:
         al = a3 / 3.0
         for Tr in Tr_list:
-            pf = phi_f_from_Treh(al, 120.0, Tr, H_end)
-            row = integrate_exp_model(model, al, pf, data, lcdm_ref)
-            row["T_reh_GeV"] = Tr
+            is_ceil = bool(abs(Tr - ceil_map[a3]["T_reh_min_GeV"]) / ceil_map[a3]["T_reh_min_GeV"] < 1e-6)
+            Tr_use = Tr
+            if is_ceil:
+                # Refine T_reh_min for the coupled gamma_solved so dNeff_GW <= dneff_strict (no +1e-4 overshoot from g=120->122.75)
+                row0 = integrate_exp_model_coupled(model, al, Tr, data, lcdm_ref, gw_strict)
+                if row0["dneff_GW_two_fluid"] > dneff_strict:
+                    rho_e = 3.0 * row0["H_end_GeV"] ** 2 * M_PL_RED_GEV ** 2
+                    eps_ir = gw_strict["gw_pref_single_fluid_equiv"] * (rho_e / M_PL_RED_GEV ** 4) / (t1mod.K_DNEFF * (dneff_strict * 0.9999))
+                    rho_r = rho_e / ((gw_strict["lower_endpoint_two_fluid"] + 1.0 / eps_ir) ** 3.0)
+                    Tr_use = (rho_r * 30.0 / (math.pi ** 2 * 106.75)) ** 0.25
+                    row = integrate_exp_model_coupled(model, al, Tr_use, data, lcdm_ref, gw_strict)
+                else:
+                    row = row0
+            else:
+                row = integrate_exp_model_coupled(model, al, Tr_use, data, lcdm_ref, gw_strict)
+            row["is_gw_ceiling_benchmark"] = is_ceil
             ode_runs.append(row)
 
     # C++17 benchmarks (exact fixed parameters matching crosscheck.cpp)
@@ -363,7 +619,7 @@ def main():
         if r["three_alpha"] in (1, 3, 7):
             print(f"  3a={r['three_alpha']} ({r['bound']}): N_max={r['N_max']:.2f}, ns_max={r['ns_max']:.5f} ({r['z_PACTLB_max']:.2f}s), T_min={r['T_reh_min_GeV']:.2e}")
     for r in ode_runs:
-        print(f"  {r['model']} a={r['alpha']:.3f} Treh={r['T_reh_GeV']:.0e}: phi_f={r['phi_f_MPl']:.2f}, w0={r['w0']:.5f}, wa={r['wa_eff']:.5f}, dchi2_LCDM={r['dchi2_vs_LCDM']:+.4f}")
+        print(f"  {r['model']} 3a={r['three_alpha']} Treh={r['T_reh_GeV']:.2e}: g={r['gamma_solved']:.3f}, phi_f={r['phi_f_MPl']:.2f}, ns={r['ns']:.5f}, w0={r['w0']:.5f}, dchi2_LCDM={r['dchi2_vs_LCDM']:+.4f}")
 
 
 if __name__ == "__main__":

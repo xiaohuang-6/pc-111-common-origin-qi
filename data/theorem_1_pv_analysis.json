@@ -29,6 +29,8 @@
     "alpha_w": 1.0,
     "A_w": 1.2732395447351628,
     "C_w_two_fluid": 1.8006326323142121,
+    "lower_endpoint_two_fluid": 1.4142135623730951,
+    "gw_pref_single_fluid_equiv": 5.808660339490907e-08,
     "N_star_univ_80dps": "61.748727168871184257",
     "N_star_univ": 61.748727168871184,
     "invariance_checks": [
@@ -36,22 +38,112 @@
         "H_end_GeV": 10000000000000.0,
         "T_reh_GeV": 7272808.573277716,
         "N_star": 61.74872716887119,
-        "dneff": 0.13737787822489067
+        "dneff": 0.13737787822489067,
+        "dneff_with_finite_ir": 0.13737787822415085
       },
       {
         "H_end_GeV": 10000000000.0,
         "T_reh_GeV": 7.272808573277715,
         "N_star": 61.74872716887119,
-        "dneff": 0.13737787822489056
+        "dneff": 0.13737787822489056,
+        "dneff_with_finite_ir": 0.13737787822489056
       },
       {
         "H_end_GeV": 100000000.0,
         "T_reh_GeV": 0.0007272808573277716,
         "N_star": 61.748727168871184,
-        "dneff": 0.1373778782248905
+        "dneff": 0.1373778782248905,
+        "dneff_with_finite_ir": 0.1373778782248905
       }
     ],
-    "max_scale_invariance_err": 7.105427357601002e-15
+    "max_scale_invariance_err": 7.105427357601002e-15,
+    "finite_ir_endpoint_checks": [
+      {
+        "H_end_GeV": 100000000.0,
+        "eps_IR": 3.8080453617479025e-22,
+        "delta_N_IR_single_fluid": 9.520113404369756e-23,
+        "delta_N_IR_two_fluid": 1.3463473491789608e-22,
+        "T_reh_min_two_fluid_GeV": 0.0007272808573277716,
+        "N_star_two_fluid": 61.748727168871184,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.1373778782248905,
+        "dneff_asymp_at_bound": 0.1373778782248905,
+        "k_end_over_k_eq": 1.8568759403170074e+21
+      },
+      {
+        "H_end_GeV": 10000000000.0,
+        "eps_IR": 3.808045361747902e-18,
+        "delta_N_IR_single_fluid": 9.520113404369755e-19,
+        "delta_N_IR_two_fluid": 1.3463473491789605e-18,
+        "T_reh_min_two_fluid_GeV": 7.272808573277715,
+        "N_star_two_fluid": 61.74872716887119,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.13737787822489056,
+        "dneff_asymp_at_bound": 0.13737787822489056,
+        "k_end_over_k_eq": 1.856875940317009e+17
+      },
+      {
+        "H_end_GeV": 1000000000000.0,
+        "eps_IR": 3.8080453617479025e-14,
+        "delta_N_IR_single_fluid": 9.520113404369575e-15,
+        "delta_N_IR_two_fluid": 1.3463473491789245e-14,
+        "T_reh_min_two_fluid_GeV": 72728.08573277421,
+        "N_star_two_fluid": 61.748727168871206,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.13737787822489067,
+        "dneff_asymp_at_bound": 0.13737787822489808,
+        "k_end_over_k_eq": 18568759403171.094
+      },
+      {
+        "H_end_GeV": 10000000000000.0,
+        "eps_IR": 3.808045361747902e-12,
+        "delta_N_IR_single_fluid": 9.520113404351628e-13,
+        "delta_N_IR_two_fluid": 1.3463473491753352e-12,
+        "T_reh_min_two_fluid_GeV": 7272808.573248341,
+        "N_star_two_fluid": 61.74872716887253,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.13737787822489067,
+        "dneff_asymp_at_bound": 0.1373778782256305,
+        "k_end_over_k_eq": 185687594032.701
+      },
+      {
+        "H_end_GeV": 30000000000000.0,
+        "eps_IR": 3.4272408255731115e-11,
+        "delta_N_IR_single_fluid": 8.568102063785954e-12,
+        "delta_N_IR_two_fluid": 1.2117126142316996e-11,
+        "T_reh_min_two_fluid_GeV": 65455277.157120034,
+        "N_star_two_fluid": 61.74872716888329,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.13737787822489073,
+        "dneff_asymp_at_bound": 0.13737787823154923,
+        "k_end_over_k_eq": 20631954893.411232
+      },
+      {
+        "H_end_GeV": 100000000000000.0,
+        "eps_IR": 3.808045361747902e-10,
+        "delta_N_IR_single_fluid": 9.520113402557104e-11,
+        "delta_N_IR_two_fluid": 1.3463473488164302e-10,
+        "T_reh_min_two_fluid_GeV": 727280857.0340196,
+        "N_star_two_fluid": 61.74872716900582,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.13737787822489075,
+        "dneff_asymp_at_bound": 0.13737787829887407,
+        "k_end_over_k_eq": 1856875941.3170106
+      },
+      {
+        "H_end_GeV": 1000000000000000.0,
+        "eps_IR": 3.808045361747903e-08,
+        "delta_N_IR_single_fluid": 9.520113223104643e-09,
+        "delta_N_IR_two_fluid": 1.3463473129259385e-08,
+        "T_reh_min_two_fluid_GeV": 72728082795.25934,
+        "N_star_two_fluid": 61.748727182334655,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.13737787822489078,
+        "dneff_asymp_at_bound": 0.13737788562322445,
+        "k_end_over_k_eq": 18568760.403170105
+      }
+    ],
+    "cancellation_scope_note": "Exact H_end and T_reh cancellation holds strictly in the asymptotic UV-dominated limit k_end / k_eq >> 1 (eps_IR << 1). Retaining the finite lower endpoint k_eq = sqrt(2) k_{r,eq} adds +0.25 ln(1 + 2^{alpha_w/2} eps_IR) (strictly positive and H_end-dependent). As rho_reh -> rho_end (instant reheating), X -> 2^{alpha_w/2}, the stiff era vanishes, and the GW bound ceases to constrain N_*."
   },
   "gw_ceiling_w1_cons_0p17": {
     "w": 1.0,
@@ -60,6 +152,8 @@
     "alpha_w": 1.0,
     "A_w": 1.2732395447351628,
     "C_w_two_fluid": 1.8006326323142121,
+    "lower_endpoint_two_fluid": 1.4142135623730951,
+    "gw_pref_single_fluid_equiv": 5.808660339490907e-08,
     "N_star_univ_80dps": "61.801992937109783125",
     "N_star_univ": 61.80199293710978,
     "invariance_checks": [
@@ -67,22 +161,112 @@
         "H_end_GeV": 10000000000000.0,
         "T_reh_GeV": 6198734.981077426,
         "N_star": 61.80199293710978,
-        "dneff": 0.1699999999999998
+        "dneff": 0.1699999999999998,
+        "dneff_with_finite_ir": 0.16999999999925997
       },
       {
         "H_end_GeV": 10000000000.0,
         "T_reh_GeV": 6.1987349810774255,
         "N_star": 61.80199293710978,
-        "dneff": 0.16999999999999965
+        "dneff": 0.16999999999999965,
+        "dneff_with_finite_ir": 0.16999999999999965
       },
       {
         "H_end_GeV": 100000000.0,
         "T_reh_GeV": 0.0006198734981077426,
         "N_star": 61.80199293710979,
-        "dneff": 0.16999999999999957
+        "dneff": 0.16999999999999957,
+        "dneff_with_finite_ir": 0.16999999999999957
       }
     ],
-    "max_scale_invariance_err": 7.105427357601002e-15
+    "max_scale_invariance_err": 7.105427357601002e-15,
+    "finite_ir_endpoint_checks": [
+      {
+        "H_end_GeV": 100000000.0,
+        "eps_IR": 3.0773011293003754e-22,
+        "delta_N_IR_single_fluid": 7.693252823250939e-23,
+        "delta_N_IR_two_fluid": 1.0879902481406581e-22,
+        "T_reh_min_two_fluid_GeV": 0.0006198734981077426,
+        "N_star_two_fluid": 61.80199293710979,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.16999999999999957,
+        "dneff_asymp_at_bound": 0.16999999999999957,
+        "k_end_over_k_eq": 2.2978147132039247e+21
+      },
+      {
+        "H_end_GeV": 10000000000.0,
+        "eps_IR": 3.077301129300375e-18,
+        "delta_N_IR_single_fluid": 7.693252823250937e-19,
+        "delta_N_IR_two_fluid": 1.087990248140658e-18,
+        "T_reh_min_two_fluid_GeV": 6.198734981077425,
+        "N_star_two_fluid": 61.80199293710978,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.16999999999999965,
+        "dneff_asymp_at_bound": 0.16999999999999965,
+        "k_end_over_k_eq": 2.2978147132039264e+17
+      },
+      {
+        "H_end_GeV": 1000000000000.0,
+        "eps_IR": 3.077301129300375e-14,
+        "delta_N_IR_single_fluid": 7.69325282325082e-15,
+        "delta_N_IR_two_fluid": 1.0879902481406344e-14,
+        "T_reh_min_two_fluid_GeV": 61987.34981077223,
+        "N_star_two_fluid": 61.8019929371098,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.16999999999999976,
+        "dneff_asymp_at_bound": 0.17000000000000715,
+        "k_end_over_k_eq": 22978147132040.273
+      },
+      {
+        "H_end_GeV": 10000000000000.0,
+        "eps_IR": 3.077301129300375e-12,
+        "delta_N_IR_single_fluid": 7.693252823239101e-13,
+        "delta_N_IR_two_fluid": 1.0879902481382905e-12,
+        "T_reh_min_two_fluid_GeV": 6198734.981057193,
+        "N_star_two_fluid": 61.80199293711087,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.16999999999999985,
+        "dneff_asymp_at_bound": 0.17000000000073962,
+        "k_end_over_k_eq": 229781471321.39276
+      },
+      {
+        "H_end_GeV": 30000000000000.0,
+        "eps_IR": 2.7695710163703377e-11,
+        "delta_N_IR_single_fluid": 6.923927540829962e-12,
+        "delta_N_IR_two_fluid": 9.791912233074159e-12,
+        "T_reh_min_two_fluid_GeV": 55788614.828058,
+        "N_star_two_fluid": 61.80199293711957,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.1699999999999998,
+        "dneff_asymp_at_bound": 0.17000000000665833,
+        "k_end_over_k_eq": 25531274592.15476
+      },
+      {
+        "H_end_GeV": 100000000000000.0,
+        "eps_IR": 3.077301129300375e-10,
+        "delta_N_IR_single_fluid": 7.693252822067215e-11,
+        "delta_N_IR_two_fluid": 1.0879902479039135e-10,
+        "T_reh_min_two_fluid_GeV": 619873497.9054177,
+        "N_star_two_fluid": 61.80199293721859,
+        "N_star_formula_residual": 1.4210854715202004e-14,
+        "dneff_finite_ir_at_bound": 0.16999999999999985,
+        "dneff_asymp_at_bound": 0.17000000007398314,
+        "k_end_over_k_eq": 2297814714.2039285
+      },
+      {
+        "H_end_GeV": 1000000000000000.0,
+        "eps_IR": 3.077301129300376e-08,
+        "delta_N_IR_single_fluid": 7.693252704878664e-09,
+        "delta_N_IR_two_fluid": 1.0879902244662035e-08,
+        "T_reh_min_two_fluid_GeV": 61987347787.52539,
+        "N_star_two_fluid": 61.80199294798969,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.16999999999999987,
+        "dneff_asymp_at_bound": 0.17000000739833357,
+        "k_end_over_k_eq": 22978148.132039282
+      }
+    ],
+    "cancellation_scope_note": "Exact H_end and T_reh cancellation holds strictly in the asymptotic UV-dominated limit k_end / k_eq >> 1 (eps_IR << 1). Retaining the finite lower endpoint k_eq = sqrt(2) k_{r,eq} adds +0.25 ln(1 + 2^{alpha_w/2} eps_IR) (strictly positive and H_end-dependent). As rho_reh -> rho_end (instant reheating), X -> 2^{alpha_w/2}, the stiff era vanishes, and the GW bound ceases to constrain N_*."
   },
   "gw_ceiling_w1_bbn_0p29": {
     "w": 1.0,
@@ -91,6 +275,8 @@
     "alpha_w": 1.0,
     "A_w": 1.2732395447351628,
     "C_w_two_fluid": 1.8006326323142121,
+    "lower_endpoint_two_fluid": 1.4142135623730951,
+    "gw_pref_single_fluid_equiv": 5.808660339490907e-08,
     "N_star_univ_80dps": "61.935513558592347577",
     "N_star_univ": 61.93551355859235,
     "invariance_checks": [
@@ -98,22 +284,112 @@
         "H_end_GeV": 10000000000000.0,
         "T_reh_GeV": 4152802.350254329,
         "N_star": 61.935513558592355,
-        "dneff": 0.28999999999999954
+        "dneff": 0.28999999999999954,
+        "dneff_with_finite_ir": 0.28999999999925974
       },
       {
         "H_end_GeV": 10000000000.0,
         "T_reh_GeV": 4.152802350254329,
         "N_star": 61.93551355859235,
-        "dneff": 0.28999999999999926
+        "dneff": 0.28999999999999926,
+        "dneff_with_finite_ir": 0.28999999999999926
       },
       {
         "H_end_GeV": 100000000.0,
         "T_reh_GeV": 0.0004152802350254329,
         "N_star": 61.93551355859235,
-        "dneff": 0.2899999999999992
+        "dneff": 0.2899999999999992,
+        "dneff_with_finite_ir": 0.2899999999999992
       }
     ],
-    "max_scale_invariance_err": 7.105427357601002e-15
+    "max_scale_invariance_err": 7.105427357601002e-15,
+    "finite_ir_endpoint_checks": [
+      {
+        "H_end_GeV": 100000000.0,
+        "eps_IR": 1.8039351447622894e-22,
+        "delta_N_IR_single_fluid": 4.5098378619057235e-23,
+        "delta_N_IR_two_fluid": 6.377873868410756e-23,
+        "T_reh_min_two_fluid_GeV": 0.0004152802350254329,
+        "N_star_two_fluid": 61.93551355859235,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.2899999999999992,
+        "dneff_asymp_at_bound": 0.2899999999999992,
+        "k_end_over_k_eq": 3.919801569583165e+21
+      },
+      {
+        "H_end_GeV": 10000000000.0,
+        "eps_IR": 1.8039351447622893e-18,
+        "delta_N_IR_single_fluid": 4.509837861905723e-19,
+        "delta_N_IR_two_fluid": 6.377873868410756e-19,
+        "T_reh_min_two_fluid_GeV": 4.152802350254329,
+        "N_star_two_fluid": 61.93551355859235,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.28999999999999926,
+        "dneff_asymp_at_bound": 0.28999999999999926,
+        "k_end_over_k_eq": 3.919801569583167e+17
+      },
+      {
+        "H_end_GeV": 1000000000000.0,
+        "eps_IR": 1.8039351447622894e-14,
+        "delta_N_IR_single_fluid": 4.509837861905682e-15,
+        "delta_N_IR_two_fluid": 6.3778738684106746e-15,
+        "T_reh_min_two_fluid_GeV": 41528.02350254249,
+        "N_star_two_fluid": 61.93551355859236,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.28999999999999954,
+        "dneff_asymp_at_bound": 0.2900000000000069,
+        "k_end_over_k_eq": 39198015695832.69
+      },
+      {
+        "H_end_GeV": 10000000000000.0,
+        "eps_IR": 1.8039351447622894e-12,
+        "delta_N_IR_single_fluid": 4.509837861901656e-13,
+        "delta_N_IR_two_fluid": 6.37787386840262e-13,
+        "T_reh_min_two_fluid_GeV": 4152802.350246384,
+        "N_star_two_fluid": 61.93551355859299,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.28999999999999954,
+        "dneff_asymp_at_bound": 0.2900000000007394,
+        "k_end_over_k_eq": 391980156959.3169
+      },
+      {
+        "H_end_GeV": 30000000000000.0,
+        "eps_IR": 1.6235416302860604e-11,
+        "delta_N_IR_single_fluid": 4.058854075682203e-12,
+        "delta_N_IR_two_fluid": 5.740086481503783e-12,
+        "T_reh_min_two_fluid_GeV": 37375221.15164535,
+        "N_star_two_fluid": 61.93551355859808,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.28999999999999954,
+        "dneff_asymp_at_bound": 0.2900000000066581,
+        "k_end_over_k_eq": 43553350774.14634
+      },
+      {
+        "H_end_GeV": 100000000000000.0,
+        "eps_IR": 1.8039351447622893e-10,
+        "delta_N_IR_single_fluid": 4.509837861498951e-11,
+        "delta_N_IR_two_fluid": 6.377873867597211e-11,
+        "T_reh_min_two_fluid_GeV": 415280234.94597477,
+        "N_star_two_fluid": 61.935513558656126,
+        "N_star_formula_residual": 0.0,
+        "dneff_finite_ir_at_bound": 0.28999999999999965,
+        "dneff_asymp_at_bound": 0.29000000007398297,
+        "k_end_over_k_eq": 3919801570.583171
+      },
+      {
+        "H_end_GeV": 1000000000000000.0,
+        "eps_IR": 1.80393514476229e-08,
+        "delta_N_IR_single_fluid": 4.50983782122845e-09,
+        "delta_N_IR_two_fluid": 6.377873787056209e-09,
+        "T_reh_min_two_fluid_GeV": 41528022707.96183,
+        "N_star_two_fluid": 61.93551356497023,
+        "N_star_formula_residual": 7.105427357601002e-15,
+        "dneff_finite_ir_at_bound": 0.2899999999999997,
+        "dneff_asymp_at_bound": 0.29000000739833337,
+        "k_end_over_k_eq": 39198016.69583171
+      }
+    ],
+    "cancellation_scope_note": "Exact H_end and T_reh cancellation holds strictly in the asymptotic UV-dominated limit k_end / k_eq >> 1 (eps_IR << 1). Retaining the finite lower endpoint k_eq = sqrt(2) k_{r,eq} adds +0.25 ln(1 + 2^{alpha_w/2} eps_IR) (strictly positive and H_end-dependent). As rho_reh -> rho_end (instant reheating), X -> 2^{alpha_w/2}, the stiff era vanishes, and the GW bound ceases to constrain N_*."
   },
   "pv_symbolic_and_pdf_audit": {
     "m_pl_PV_exact_GeV": 4.2181724508733635e+18,
@@ -203,6 +479,78 @@
       }
     ]
   },
+  "model_specific_gw_bounds": {
+    "quartic_strict_0p1374": {
+      "p": 2.0,
+      "N_max": 65.74944373353442,
+      "ln_Hstar_over_Hend": 4.000716564663161,
+      "delta_N_IR_two_fluid": 6.644581730171554e-14,
+      "eps_IR": 1.8793715198212692e-13,
+      "ns": 0.9550558052292378,
+      "r": 0.23970237211073148,
+      "r_over_BK18": 6.658399225298097,
+      "z_PACTLB": -5.660057285518302,
+      "H_star_GeV": 121379233815898.98,
+      "H_end_GeV": 2221545763492.365,
+      "T_reh_min_GeV": 358932.4181646193,
+      "dneff_GW_at_bound": 0.1373778782248909
+    },
+    "quartic_cons_0p17": {
+      "p": 2.0,
+      "N_max": 65.80351723931453,
+      "ln_Hstar_over_Hend": 4.001524302204693,
+      "delta_N_IR_two_fluid": 5.356514203349163e-14,
+      "eps_IR": 1.5150510066842623e-13,
+      "ns": 0.9550921849031855,
+      "r": 0.23950834718301092,
+      "r_over_BK18": 6.653009643972526,
+      "z_PACTLB": -5.649357381416051,
+      "H_star_GeV": 121330099206810.75,
+      "H_end_GeV": 2218853501062.4614,
+      "T_reh_min_GeV": 305182.9924549481,
+      "dneff_GW_at_bound": 0.17
+    },
+    "generalized_bk18_boundary": [
+      {
+        "p": 0.2814528627938327,
+        "N_max": 62.40435418945479,
+        "ln_Hstar_over_Hend": 0.6556270205755828,
+        "delta_N_IR_two_fluid": 8.027968829546538e-12,
+        "eps_IR": 2.2706524794470926e-11,
+        "ns": 0.9795115323207911,
+        "r": 0.036000000000000004,
+        "r_over_BK18": 1.0000000000000002,
+        "z_PACTLB": 1.5328036237620821,
+        "H_star_GeV": 47039151169494.125,
+        "H_end_GeV": 24418797815977.133,
+        "T_reh_min_GeV": 43366134.7234567,
+        "dneff_GW_at_bound": 0.1373778782248909,
+        "bound": "strict_0p1374",
+        "power_2p_max": 0.5629057255876654,
+        "inside_PACTLB_2sigma": true,
+        "inside_PACTLB_1sigma": false
+      },
+      {
+        "p": 0.28169644828910695,
+        "N_max": 62.4583625067681,
+        "ln_Hstar_over_Hend": 0.6563695696518399,
+        "delta_N_IR_two_fluid": 6.4778157446974386e-12,
+        "eps_IR": 1.8322029761647548e-11,
+        "ns": 0.9795253576950264,
+        "r": 0.036000000000000004,
+        "r_over_BK18": 1.0000000000000002,
+        "z_PACTLB": 1.536869910301853,
+        "H_star_GeV": 47039151169494.125,
+        "H_end_GeV": 24400672390557.35,
+        "T_reh_min_GeV": 36906822.58043435,
+        "dneff_GW_at_bound": 0.17,
+        "bound": "cons_0p17",
+        "power_2p_max": 0.5633928965782139,
+        "inside_PACTLB_2sigma": true,
+        "inside_PACTLB_1sigma": false
+      }
+    ]
+  },
   "arb_certificate": {
     "arb_dps": 85,
     "k_rd_6_minus_72_5_ub": 3.7267049722031856e-84,
@@ -214,76 +562,100 @@
   },
   "pv_late_time_ode": [
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 4.0,
       "phi_f_MPl": 20.0,
-      "v0_norm": 112660.66991068993,
-      "phi_0_MPl": 20.05926541456105,
-      "dphi_0_MPl": 0.11264049015886451,
-      "w0": -0.9939404862630399,
-      "wa_eff": -0.008538853336610462,
-      "E0_minus_1": -1.3322676295501878e-15,
-      "chi2_tot": 42.79841937746167,
-      "dchi2_vs_LCDM": -0.4306482918098169
+      "v0_norm": 112547.37527324194,
+      "phi_0_MPl": 20.059142305229376,
+      "dphi_0_MPl": 0.11249815613384376,
+      "w0": -0.9939498262001227,
+      "wa_eff": -0.008538354219045391,
+      "E0_minus_1": 1.5987211554602254e-14,
+      "best_wb": 0.022388755650855685,
+      "best_wbc": 0.14002108671399696,
+      "best_h": 0.6817593689721495,
+      "chi2_tot": 42.79913753921229,
+      "dchi2_vs_LCDM": -0.4299301300591978
     },
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 4.0,
       "phi_f_MPl": 40.0,
-      "v0_norm": 1790705.205397546,
-      "phi_0_MPl": 40.02957345785832,
-      "dphi_0_MPl": 0.056381078869142016,
-      "w0": -0.9984818472346247,
-      "wa_eff": -0.0021568824819239675,
-      "E0_minus_1": -1.2212453270876722e-15,
-      "chi2_tot": 43.11874532805086,
-      "dchi2_vs_LCDM": -0.11032234122062334
+      "v0_norm": 1790262.5413447097,
+      "phi_0_MPl": 40.02955813785791,
+      "dphi_0_MPl": 0.056363257645232416,
+      "w0": -0.9984824335477321,
+      "wa_eff": -0.002156838105387433,
+      "E0_minus_1": 1.2656542480726785e-14,
+      "best_wb": 0.022385866097080334,
+      "best_wbc": 0.1400550643069005,
+      "best_h": 0.6824239305141128,
+      "chi2_tot": 43.1187931036231,
+      "dchi2_vs_LCDM": -0.110274565648389
     },
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 4.0,
       "phi_f_MPl": 63.0,
-      "v0_norm": 11004662.62497314,
-      "phi_0_MPl": 63.018769326490485,
-      "dphi_0_MPl": 0.03580518807283062,
-      "w0": -0.9993877333141566,
-      "wa_eff": -0.0008712769471777998,
-      "E0_minus_1": -6.661338147750939e-16,
-      "chi2_tot": 43.18438105040272,
-      "dchi2_vs_LCDM": -0.04468661886876646
+      "v0_norm": 11003565.464492416,
+      "phi_0_MPl": 63.01876539368279,
+      "dphi_0_MPl": 0.03580060759193328,
+      "w0": -0.9993878290463378,
+      "wa_eff": -0.0008712692782914782,
+      "E0_minus_1": 3.552713678800501e-15,
+      "best_wb": 0.022385277260783244,
+      "best_wbc": 0.14006191561667705,
+      "best_h": 0.6825559919926525,
+      "chi2_tot": 43.18438892213656,
+      "dchi2_vs_LCDM": -0.044678747134923924
     },
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 2.0,
       "phi_f_MPl": 20.0,
-      "v0_norm": 279.7973926506899,
-      "phi_0_MPl": 20.02956655876397,
-      "dphi_0_MPl": 0.056354215987451356,
-      "w0": -0.9984832935440461,
-      "wa_eff": -0.0021519227072078896,
-      "E0_minus_1": 0.0,
-      "chi2_tot": 43.11883033617616,
-      "dchi2_vs_LCDM": -0.11023733309532702
+      "v0_norm": 279.72851829437786,
+      "phi_0_MPl": 20.029551310589362,
+      "dphi_0_MPl": 0.05633649310970915,
+      "w0": -0.9984838760342551,
+      "wa_eff": -0.0021518819211462045,
+      "E0_minus_1": 1.199040866595169e-14,
+      "best_wb": 0.022385860356339868,
+      "best_wbc": 0.1400549400583703,
+      "best_h": 0.6824244461699576,
+      "chi2_tot": 43.11887808058643,
+      "dchi2_vs_LCDM": -0.1101895886850599
     },
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 6.0,
       "phi_f_MPl": 20.0,
-      "v0_norm": 45566438.999633186,
-      "phi_0_MPl": 20.089259246353663,
-      "dphi_0_MPl": 0.16889785251788872,
-      "w0": -0.9863762405622775,
-      "wa_eff": -0.019014053532630085,
-      "E0_minus_1": 2.220446049250313e-16,
-      "chi2_tot": 42.298070285590946,
-      "dchi2_vs_LCDM": -0.9309973836805412
+      "v0_norm": 45460435.2774254,
+      "phi_0_MPl": 20.088840049516136,
+      "dphi_0_MPl": 0.1684169322476855,
+      "w0": -0.9864235046528176,
+      "wa_eff": -0.01901247619455009,
+      "E0_minus_1": 5.484501741648273e-14,
+      "best_wb": 0.02239359227385373,
+      "best_wbc": 0.13996484149005667,
+      "best_h": 0.6806513073708488,
+      "chi2_tot": 42.30134765073815,
+      "dchi2_vs_LCDM": -0.9277200185333356
     },
     {
+      "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
       "alpha": 4.0,
       "phi_f_MPl": 10.0,
-      "v0_norm": 7231.268254481033,
-      "phi_0_MPl": 10.11948535863233,
-      "dphi_0_MPl": 0.22430390155667534,
-      "w0": -0.9759717375641475,
-      "wa_eff": -0.03276077140504328,
-      "E0_minus_1": -4.440892098500626e-16,
-      "chi2_tot": 41.67790261521156,
-      "dchi2_vs_LCDM": -1.551165054059929
+      "v0_norm": 7200.436027486164,
+      "phi_0_MPl": 10.118490000811269,
+      "dphi_0_MPl": 0.223181025985353,
+      "w0": -0.9761174838070016,
+      "wa_eff": -0.03276584733572094,
+      "E0_minus_1": 1.1501910535116622e-13,
+      "best_wb": 0.022400290514178203,
+      "best_wbc": 0.1398866832235474,
+      "best_h": 0.6791206501938061,
+      "chi2_tot": 41.686490317348685,
+      "dchi2_vs_LCDM": -1.5425773519228017
     }
   ],
   "cpp_benchmark_PV_A4": {

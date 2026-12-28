@@ -119,6 +119,7 @@ def log_qi_exact_analysis(data: dict, lcdm_ref: dict) -> dict:
         # N_* = ln(H_*/k_*) + ln(T0/T_reh) + 1/3 ln(g_s0/g_*) + (1/3) ln(rho_reh / rho_end)
         # rho_reh = (pi^2/30) g_* T_reh^4 => T_reh dependence is +(1/3)*ln(T_reh)!
         rho_end = 3.0 * H_end_gev ** 2 * M_PL_RED_GEV ** 2
+        T_max_inst = (rho_end * 30.0 / (math.pi ** 2 * t1mod.G_STAR_SM)) ** 0.25
         const = (
             math.log(H_star_gev / t1mod.K_PIVOT_GEV)
             + math.log(t1mod.T0_GEV)
@@ -135,7 +136,10 @@ def log_qi_exact_analysis(data: dict, lcdm_ref: dict) -> dict:
             "passes_BK18": r <= R_BK18_LIM,
             "V0_over_MPl4": float(V0_norm),
             "H_star_GeV": H_star_gev,
+            "H_end_GeV": H_end_gev,
+            "T_max_inst_GeV": T_max_inst,
             "T_reh_w0_GeV": T_reh if T_reh < 1e20 else None,
+            "T_reh_below_Tmax": bool(T_reh <= T_max_inst),
         })
 
     # Exact background ODE check for Log-QI slow-roll (confirming exact epsilon_H, eta_H and Table 1 r swap!)
@@ -195,6 +199,9 @@ def log_qi_exact_analysis(data: dict, lcdm_ref: dict) -> dict:
     # => N_* <= 57.5; at N_* = 55, BK18 (r <= 0.036) forces p <= 0.248 (2p <= 0.497), giving n_s >= 0.9774 (+0.91 sigma above P-ACT-LB)!
     p_max_55 = (R_BK18_LIM * 55.0) / (8.0 - 0.5 * R_BK18_LIM)
     ns_min_55 = 1.0 - (p_max_55 + 1.0) / (55.0 + 0.5 * p_max_55)
+    eps_ch_55 = R_BK18_LIM / 16.0
+    Vstar_ch_55 = 24.0 * math.pi * math.pi * A_S_OBS * eps_ch_55
+    log10_vde_over_vstar_ch = math.log10(1.0e-120 / Vstar_ch_55)
 
     return {
         "slow_roll_table": sr_rows,
@@ -202,12 +209,19 @@ def log_qi_exact_analysis(data: dict, lcdm_ref: dict) -> dict:
         "mass_fine_tuning_log10_delta_m": math.log10(delta_m),
         "delta_m_over_mp": delta_m,
         "late_time_w0": -1.0,
+        "late_time_dchi2_vs_LCDM": 0.0,
         "late_time_dchi2_vs_CPL": -cl.fit_cpl_and_lcdm(data, use_union3=True)["w0waCDM"]["dchi2"],
         "chaotic_qi_eq48_N55": {
+            "N_star": 55.0,
             "p_max_BK18": p_max_55, "2p_max_BK18": 2.0 * p_max_55,
             "ns_min_under_BK18": ns_min_55,
+            "r_at_bound": R_BK18_LIM,
             "z_PACTLB_min": (ns_min_55 - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
             "reheating_eos_near_origin": 0.0,
+            "Vstar_over_MPl4": Vstar_ch_55,
+            "log10_VDE_over_Vstar": log10_vde_over_vstar_ch,
+            "late_time_w0": -1.0,
+            "late_time_dchi2_vs_LCDM": 0.0,
         },
     }
 
@@ -275,65 +289,126 @@ def main():
     logqi = log_qi_exact_analysis(data, lcdm_ref)
     phase = freezeout_phase_sensitivity_demo(data, lcdm_ref)
 
-    # Load outputs of Theorems 1-3 for the unified 5-paradigm trilemma table
+    # Load outputs of Theorems 1-3 for the unified 5-paradigm scorecard
     t1 = json.loads((ROOT / "data" / "theorem_1_pv_analysis.json").read_text())
     t2 = json.loads((ROOT / "data" / "theorem_2_koy25_audit.json").read_text())
     t3 = json.loads((ROOT / "data" / "theorem_3_alpha_attractor_ode.json").read_text())
 
-    # Build unified scorecard (strictly dynamically computed from JSON results!)
-    exp2_a73_ceiling = [r for r in t3["inflation_gw_ceiling_scan"]["alpha_attractor_ceilings"] if r["three_alpha"] == 7 and r["bound"] == "strict_0p1374"][0]
-    exp2_best_ode = min([r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII"], key=lambda r: r["chi2_tot"])
+    dneff_strict = float(t1["dneff_strict_95_PACTLB_DHe"])
+    cpl_dchi2 = float(fits["w0waCDM"]["dchi2"])
+
+    def build_row(
+        paradigm: str,
+        benchmark_point: str,
+        source_ref: dict,
+        N_star: float,
+        ns: float,
+        r: float,
+        dneff_GW: float,
+        w0: float,
+        dchi2_vs_LCDM: float,
+        log10_floor_tuning: float | None,
+        tuning_note: str,
+    ) -> dict:
+        z_pact = (ns - NS_PACTLB_MEAN) / NS_PACTLB_SIG
+        passes_bk18 = bool(r <= R_BK18_LIM)
+        passes_1s = bool(abs(z_pact) <= 1.0)
+        passes_2s = bool(abs(z_pact) <= 2.0)
+        dneff_ok = bool(dneff_GW <= dneff_strict + 1e-12)
+        dchi2_lt_0 = bool(dchi2_vs_LCDM < 0.0)
+        dchi2_lt_m2 = bool(dchi2_vs_LCDM < -2.0)
+        cpl_level = bool(dchi2_vs_LCDM <= 0.5 * cpl_dchi2)
+        no_ext_tune = bool(log10_floor_tuning is None or log10_floor_tuning > -10.0)
+        return {
+            "paradigm": paradigm,
+            "benchmark_point": benchmark_point,
+            "source_ref": source_ref,
+            "N_star": float(N_star),
+            "ns_at_benchmark": float(ns),
+            "r_at_benchmark": float(r),
+            "z_PACTLB": float(z_pact),
+            "dneff_GW_at_benchmark": float(dneff_GW),
+            "w0_at_benchmark": float(w0),
+            "dchi2_vs_LCDM": float(dchi2_vs_LCDM),
+            "log10_floor_tuning": log10_floor_tuning,
+            "tuning_note": tuning_note,
+            "passes_BK18": passes_bk18,
+            "passes_PACTLB_1s": passes_1s,
+            "passes_PACTLB_2s": passes_2s,
+            "passes_BK18_and_PACTLB_1s": bool(passes_bk18 and passes_1s),
+            "passes_BK18_and_PACTLB_2s": bool(passes_bk18 and passes_2s),
+            "dneff_GW_compatible": dneff_ok,
+            "beats_LCDM_dchi2_lt_0": dchi2_lt_0,
+            "beats_LCDM_dchi2_lt_minus2": dchi2_lt_m2,
+            "cpl_level_dchi2": cpl_level,
+            "no_extreme_floor_tuning": no_ext_tune,
+            "passes_all_trilemma_criteria": bool(passes_bk18 and passes_1s and dneff_ok and cpl_level and no_ext_tune),
+        }
+
+    # Exact matched parameter points (zero mixed parameter rows, zero hardcoded booleans!)
+    pv_q_ms = t1["model_specific_gw_bounds"]["quartic_strict_0p1374"]
+    pv_ode_63 = [r for r in t1["pv_late_time_ode"] if r["alpha"] == 4.0 and r["phi_f_MPl"] == 63.0][0]
+
     koy_n55 = [r for r in t2["inflation_and_right_branch_nogo"]["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
-    pv_q = [r for r in t1["pv_symbolic_and_pdf_audit"]["quartic_cases"] if r["N_star"] == 61.75][0]
+    koy_ode_matched = [r for r in t2["koy_late_time_ode"] if abs(r["gamma_chi"] - koy_n55["gamma_min_BK18"]) < 1e-9][0]
+
+    exp2_a73_matched = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 7 and r["is_gw_ceiling_benchmark"]][0]
+    exp2_a33_matched = [r for r in t3["exp_late_time_ode"] if r["model"] == "ExpII" and r["three_alpha"] == 3 and r["is_gw_ceiling_benchmark"]][0]
+
     log_55 = [r for r in logqi["slow_roll_table"] if r["N_e"] == 55][0]
+    ch_55 = logqi["chaotic_qi_eq48_N55"]
 
     trilemma = [
-        {
-            "paradigm": "Peebles-Vilenkin (quartic, astro-ph/9810509)",
-            "ns_max_allowed": pv_q["ns"],
-            "r_at_benchmark": pv_q["r"],
-            "passes_BK18_and_PACTLB_2s": False,
-            "dneff_GW_compatible": True,
-            "w0_range": "approx -1 (frozen)",
-            "beats_LCDM_on_DESI_DR2_U3": False,
-        },
-        {
-            "paradigm": "Kaneta-Oda-Yoshimura eJBD (2503.02409v2 Eq. 2)",
-            "ns_max_allowed": koy_n55["ns_at_r036"],
-            "r_at_benchmark": koy_n55["r_at_bound"],
-            "passes_BK18_and_PACTLB_2s": False,
-            "dneff_GW_compatible": True,
-            "w0_range": "[-1, -0.33] (gamma_chi < sqrt(2))",
-            "beats_LCDM_on_DESI_DR2_U3": False,
-        },
-        {
-            "paradigm": "Alpha-attractor Exp-model II (3alpha=7, 2605.00735)",
-            "ns_max_allowed": exp2_a73_ceiling["ns_max"],
-            "r_at_benchmark": exp2_a73_ceiling["r_at_max"],
-            "passes_BK18_and_PACTLB_2s": bool(abs(exp2_a73_ceiling["z_PACTLB_max"]) <= 2.0),
-            "dneff_GW_compatible": True,
-            "w0_range": f"{exp2_best_ode['w0']:.4f} (best ODE tested)",
-            "beats_LCDM_on_DESI_DR2_U3": bool(exp2_best_ode["dchi2_vs_LCDM"] < 0),
-        },
-        {
-            "paradigm": "Mishra-Sahni Logarithmic-QI (2402.04316 Eq. 4.12)",
-            "ns_max_allowed": log_55["ns_sr"],
-            "r_at_benchmark": log_55["r_sr"],
-            "passes_BK18_and_PACTLB_2s": bool(log_55["passes_BK18"] and abs(log_55["z_PACTLB"]) <= 2.0),
-            "dneff_GW_compatible": True,
-            "w0_range": "-1.000 (floor; delta_m/m_p ~ 1e-111)",
-            "beats_LCDM_on_DESI_DR2_U3": False,
-        },
-        {
-            "paradigm": "Mishra-Sahni Chaotic-QI (2402.04316 Eq. 4.8)",
-            "ns_max_allowed": logqi["chaotic_qi_eq48_N55"]["ns_min_under_BK18"],
-            "r_at_benchmark": R_BK18_LIM,
-            "passes_BK18_and_PACTLB_2s": bool(abs(logqi["chaotic_qi_eq48_N55"]["z_PACTLB_min"]) <= 2.0),
-            "dneff_GW_compatible": True,
-            "w0_range": "-1.000 (oscillates around origin)",
-            "beats_LCDM_on_DESI_DR2_U3": False,
-        },
+        build_row(
+            "Peebles-Vilenkin quartic (astro-ph/9810509 Eq. 5)",
+            f"p=2 (alpha=4), N*=N_max={pv_q_ms['N_max']:.2f} (w=1, strict GW), shape-fit phi_f=63 M_Pl",
+            {"inflation": "theorem_1.model_specific_gw_bounds.quartic_strict_0p1374", "late_time": "theorem_1.pv_late_time_ode[alpha=4,phi_f=63]"},
+            pv_q_ms["N_max"], pv_q_ms["ns"], pv_q_ms["r"], pv_q_ms["dneff_GW_at_bound"],
+            pv_ode_63["w0"], pv_ode_63["dchi2_vs_LCDM"], None,
+            "M adjusted to Omega_DE,0 (independently normalized shape fit)",
+        ),
+        build_row(
+            "Kaneta-Oda-Yoshimura eJBD (2503.02409v2 Eq. 2)",
+            f"gamma_chi={koy_n55['gamma_min_BK18']:.5f}, left-branch N*=55 (w_reh=0); right-branch shape-fit x_f=25 M_P (disconnected)",
+            {"inflation": "theorem_2.bk18_boundary_by_Nstar[N=55]", "late_time": "theorem_2.koy_late_time_ode[gamma_min_BK18,x_f=25]"},
+            koy_n55["N_star"], koy_n55["ns_at_r036"], koy_n55["r_at_bound"], 0.0,
+            koy_ode_matched["w0"], koy_ode_matched["dchi2_vs_LCDM"], None,
+            "Assumes w_reh=0 & eps_V=1; left/right branches disconnected across peak x=2/gamma_chi",
+        ),
+        build_row(
+            "Alpha-attractor Exp-II (3alpha=7, coupled T_reh_min)",
+            f"3alpha=7, gamma={exp2_a73_matched['gamma_solved']:.3f}, T_reh={exp2_a73_matched['T_reh_GeV']:.2e} GeV, phi_f={exp2_a73_matched['phi_f_MPl']:.2f} M_Pl",
+            {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=7,is_gw_ceiling_benchmark]"},
+            exp2_a73_matched["N_star"], exp2_a73_matched["ns"], exp2_a73_matched["r"], exp2_a73_matched["dneff_GW_two_fluid"],
+            exp2_a73_matched["w0"], exp2_a73_matched["dchi2_vs_LCDM"], None,
+            f"Single coupled point (M^2={exp2_a73_matched['M2_over_MPl4']:.2e} M_Pl^4, no-backreaction freeze-out)",
+        ),
+        build_row(
+            "Mishra-Sahni Logarithmic-QI (2402.04316 Eq. 4.12)",
+            f"N_e=55 (w_re=0, T_reh={log_55['T_reh_w0_GeV']:.2e} GeV), floor m/m_p-1=2.43e-111",
+            {"inflation": "theorem_4.log_qi_and_chaotic_qi.slow_roll_table[N_e=55]", "late_time": "exact floor w0=-1"},
+            log_55["N_e"], log_55["ns_sr"], log_55["r_sr"], 0.0,
+            logqi["late_time_w0"], logqi["late_time_dchi2_vs_LCDM"], logqi["mass_fine_tuning_log10_delta_m"],
+            "m/m_p - 1 ~ 10^{-110.61} (m < m_p gives AdS)",
+        ),
+        build_row(
+            "Mishra-Sahni Chaotic-QI (2402.04316 Eq. 4.8)",
+            f"N*=55 (w_re=0), p=p_max={ch_55['p_max_BK18']:.4f}, origin V(0)=rho_DE",
+            {"inflation": "theorem_4.log_qi_and_chaotic_qi.chaotic_qi_eq48_N55", "late_time": "exact origin w0=-1"},
+            ch_55["N_star"], ch_55["ns_min_under_BK18"], ch_55["r_at_bound"], 0.0,
+            ch_55["late_time_w0"], ch_55["late_time_dchi2_vs_LCDM"], ch_55["log10_VDE_over_Vstar"],
+            "(M/mu)^{2p} floor ratio ~ 10^{-111} for V(0)=rho_DE",
+        ),
     ]
+
+    supp_exp2_3a3 = build_row(
+        "Alpha-attractor Exp-II (3alpha=3, coupled T_reh_min, supplemental)",
+        f"3alpha=3, gamma={exp2_a33_matched['gamma_solved']:.3f}, T_reh={exp2_a33_matched['T_reh_GeV']:.2e} GeV, phi_f={exp2_a33_matched['phi_f_MPl']:.2f} M_Pl",
+        {"coupled": "theorem_3.exp_late_time_ode[ExpII,3alpha=3,is_gw_ceiling_benchmark]"},
+        exp2_a33_matched["N_star"], exp2_a33_matched["ns"], exp2_a33_matched["r"], exp2_a33_matched["dneff_GW_two_fluid"],
+        exp2_a33_matched["w0"], exp2_a33_matched["dchi2_vs_LCDM"], None,
+        f"Single coupled point (M^2={exp2_a33_matched['M2_over_MPl4']:.2e} M_Pl^4, no-backreaction freeze-out)",
+    )
 
     res = {
         "theorem": "Theorem 4 — Pole/KKLTI Attractor, Log-QI Audit, Phase Sensitivity & Trilemma",
@@ -341,7 +416,13 @@ def main():
         "log_qi_and_chaotic_qi": logqi,
         "freezeout_phase_sensitivity": phase,
         "unified_5_paradigm_trilemma": trilemma,
-        "baseline_cpl_dchi2_vs_lcdm": fits["w0waCDM"]["dchi2"],
+        "supplemental_exp2_3a3_matched": supp_exp2_3a3,
+        "baseline_cpl_dchi2_vs_lcdm": cpl_dchi2,
+        "scope_note": (
+            "Table rows are built strictly from matched parameter points with dynamically computed boolean flags. "
+            "Conclusions are restricted to the tested benchmark potentials, priors, and reheating/freeze-out assumptions; "
+            "marginal tilt pulls (e.g. Exp-II ~ -1.9 sigma, PV gen ~ +1.5 sigma) are not exclusions at 2 sigma."
+        ),
     }
     OUT.write_text(json.dumps(res, indent=2) + "\n")
     print(f"Wrote {OUT}")

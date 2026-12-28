@@ -99,16 +99,21 @@ def main():
             "id": "C5",
             "source": "arXiv:2503.02409v2",
             "location": "Sec. II.B text below printed Eq. (7) vs printed Eq. (14)",
-            "category": "unbounded_coupling_claim_vs_ep_constraint",
-            "gamma_J_ep_bound_conservative": q2["KOY5_ep_bound_conservative"]["gamma_J_max_from_eq14_gluon_coupling"],
-            "discrepancy_detected": bool(q2["KOY5_ep_bound_conservative"]["gamma_J_max_from_eq14_gluon_coupling"] < 1e-3),
+            "category": "unbounded_coupling_claim_vs_ppn_and_illustrative_ep_constraint",
+            "gamma_J_cassini_universal_charge_free": q2["KOY5_ep_bound_conservative"]["gamma_J_max_cassini_universal_charge_free"],
+            "gamma_J_ep_bound_illustrative_dd10": q2["KOY5_ep_bound_conservative"]["gamma_J_max_from_eq14_gluon_coupling"],
+            "discrepancy_detected": bool(q2["KOY5_ep_bound_conservative"]["gamma_J_max_cassini_universal_charge_free"] < 1e-2 and q2["KOY5_ep_bound_conservative"]["gamma_J_max_from_eq14_gluon_coupling"] < 1e-3),
             "summary": (
                 "Sec. II.B states 'essentially no observational constraint on the new conformal factor gamma_J', "
-                "yet Sec. VI notes the scalar is effectively massless (m_eff ~ H_0) today and Eq. (14) maps alpha_0 = sqrt(8 pi) gamma_J. "
-                "Under unscreened QCD trace-anomaly coupling (Damour & Donoghue 2010; MICROSCOPE Touboul et al. 2022), "
-                "conservative |eta(Ti,Pt)| < 5e-15 yields |gamma_J| < "
+                "yet Sec. VI notes the scalar is effectively massless (m_eff ~ H_0) today and Eq. (14) maps alpha_0 = sqrt(8 pi) gamma_J "
+                "(canonical DEF |alpha_DEF| = |gamma_J|/sqrt(2)). For a universal conformal coupling to the full trace T, "
+                "the nuclear-charge-free Cassini PPN bound (|gamma_PPN - 1| < 2.3e-5) yields |gamma_J| < "
+                + f"{q2['KOY5_ep_bound_conservative']['gamma_J_max_cassini_universal_charge_free']:.2e}"
+                + ". Under the separate illustrative assumption of unscreened pure QCD trace-anomaly coupling without canceling "
+                "quark/lepton mass terms and semi-empirical Damour & Donoghue (2010) Eq. (51) charges for Ti-48/Pt-195, "
+                "conservative MICROSCOPE |eta(Ti,Pt)| < 5e-15 gives an order-of-magnitude estimate |gamma_J| < "
                 + f"{q2['KOY5_ep_bound_conservative']['gamma_J_max_from_eq14_gluon_coupling']:.2e}"
-                + " (order-of-magnitude bound absent screening/cancellation)."
+                + "."
             ),
         },
         {

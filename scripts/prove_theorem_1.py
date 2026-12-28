@@ -281,8 +281,15 @@ def gw_kination_universal_nstar(w: float, dneff_max: float, g_star: float = G_ST
     gw_pref = (g_pref * A_w) / (36 * mp.pi ** 2 * alpha_w)
     rhs_log = mp.mpf("0.25") * mp.log(mp.mpf(K_DNEFF) * mp.mpf(dneff_max) / gw_pref)
     n_univ = const_N + rhs_log
-    # Exact check of cancellation of H_end and T_reh using numerical test:
-    def nstar_direct(H_end_gev: float, T_reh_gev: float, H_star_gev: float | None = None) -> tuple[float, float]:
+    # Exact check of cancellation of H_end and T_reh (asymptotic UV limit k_end >> k_eq)
+    # AND explicit qualification by retaining the finite lower endpoint k_eq = sqrt(2) k_{r,eq}
+    # of the GW integral int_{k_eq}^{k_end} d(ln k) A(w) (k/k_{r,eq})^{alpha_w}
+    # = (A(w)/alpha_w) * [X - lower_ep_two_fluid], where X = (rho_end/rho_r)^{(3w-1)/(3(1+w))}
+    # and lower_ep_two_fluid = 2^{alpha_w/2} (single-fluid k_reh = k_{r,eq} gives lower_ep = 1).
+    lower_ep_2f = float(mp.mpf(2) ** (alpha_w / 2))
+    exp_pow_w = (3.0 * float(w) - 1.0) / (3.0 * (1.0 + float(w)))
+
+    def nstar_direct(H_end_gev: float, T_reh_gev: float, H_star_gev: float | None = None) -> tuple[float, float, float]:
         if H_star_gev is None:
             H_star_gev = H_end_gev
         rho_end = 3.0 * (H_end_gev ** 2) * (M_PL_RED_GEV ** 2)
@@ -290,21 +297,47 @@ def gw_kination_universal_nstar(w: float, dneff_max: float, g_star: float = G_ST
         a_end_over_a_reh = (rho_reh / rho_end) ** (1.0 / (3.0 * (1.0 + w)))
         a_reh_over_a0 = (G_S0 / g_star) ** (1.0 / 3.0) * (T0_GEV / T_reh_gev)
         N_s = math.log(H_star_gev / K_PIVOT_GEV) + math.log(a_end_over_a_reh) + math.log(a_reh_over_a0)
-        # Integral GW -> dneff (sharp cutoff at k_end)
-        k_ratio_pow = (rho_end / rho_reh) ** ((3.0 * w - 1.0) / (3.0 * (1.0 + w)))
-        dneff = float(gw_pref) * (rho_end / (M_PL_RED_GEV ** 4)) * k_ratio_pow / K_DNEFF
-        return N_s, dneff
+        k_ratio_pow = (rho_end / rho_reh) ** exp_pow_w
+        dneff_asymp = float(gw_pref) * (rho_end / (M_PL_RED_GEV ** 4)) * k_ratio_pow / K_DNEFF
+        dneff_finite_ir = float(gw_pref) * (rho_end / (M_PL_RED_GEV ** 4)) * max(0.0, k_ratio_pow - lower_ep_2f) / K_DNEFF
+        return N_s, dneff_asymp, dneff_finite_ir
 
-    # Check invariance across 5 orders of magnitude in H_end and exact H_*/H_end = 10 shift
-    # Solve T_reh such that dneff = dneff_max for H_end = 1e13 GeV and H_end = 1e10 GeV
+    # 1) Asymptotic scale-invariance check (dropping finite lower endpoint) across H_end in [1e8, 1e13] GeV
     n_checks = []
     for He in [1e13, 1e10, 1e8]:
         rho_e = 3.0 * He ** 2 * M_PL_RED_GEV ** 2
-        exp_pow = (3.0 * w - 1.0) / (3.0 * (1.0 + w))
-        rho_r = rho_e * (float(gw_pref) * (rho_e / M_PL_RED_GEV ** 4) / (K_DNEFF * dneff_max)) ** (1.0 / exp_pow)
+        rho_r = rho_e * (float(gw_pref) * (rho_e / M_PL_RED_GEV ** 4) / (K_DNEFF * dneff_max)) ** (1.0 / exp_pow_w)
         Tr = (rho_r * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
-        Ns_d, dn_d = nstar_direct(He, Tr, He)
-        n_checks.append({"H_end_GeV": He, "T_reh_GeV": Tr, "N_star": Ns_d, "dneff": dn_d})
+        Ns_d, dn_asymp, dn_ir = nstar_direct(He, Tr, He)
+        n_checks.append({
+            "H_end_GeV": He, "T_reh_GeV": Tr, "N_star": Ns_d,
+            "dneff": dn_asymp, "dneff_with_finite_ir": dn_ir,
+        })
+
+    # 2) Finite lower-endpoint qualification across H_end in [1e8, 1e15] GeV:
+    #    X = lower_ep + 1/eps_IR => N_max = N_univ + ln(H_*/H_end) + 0.25 * ln(1 + lower_ep * eps_IR)
+    finite_ir_checks = []
+    for He in [1e8, 1e10, 1e12, 1e13, 3e13, 1e14, 1e15]:
+        rho_e = 3.0 * He ** 2 * M_PL_RED_GEV ** 2
+        eps_ir = float(gw_pref) * (rho_e / M_PL_RED_GEV ** 4) / (K_DNEFF * dneff_max)
+        dn_ir_2f = 0.25 * math.log1p(lower_ep_2f * eps_ir)
+        dn_ir_1f = 0.25 * math.log1p(eps_ir)
+        X_exact_2f = lower_ep_2f + 1.0 / eps_ir
+        rho_r_2f = rho_e / (X_exact_2f ** (1.0 / exp_pow_w))
+        Tr_2f = (rho_r_2f * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
+        Ns_2f, dn_a_2f, dn_f_2f = nstar_direct(He, Tr_2f, He)
+        finite_ir_checks.append({
+            "H_end_GeV": He,
+            "eps_IR": eps_ir,
+            "delta_N_IR_single_fluid": dn_ir_1f,
+            "delta_N_IR_two_fluid": dn_ir_2f,
+            "T_reh_min_two_fluid_GeV": Tr_2f,
+            "N_star_two_fluid": Ns_2f,
+            "N_star_formula_residual": abs(Ns_2f - (float(n_univ) + dn_ir_2f)),
+            "dneff_finite_ir_at_bound": dn_f_2f,
+            "dneff_asymp_at_bound": dn_a_2f,
+            "k_end_over_k_eq": (rho_e / rho_r_2f) ** ((1.0 + 3.0 * float(w)) / (6.0 * (1.0 + float(w)))) / math.sqrt(2.0),
+        })
 
     return {
         "w": float(w),
@@ -313,10 +346,20 @@ def gw_kination_universal_nstar(w: float, dneff_max: float, g_star: float = G_ST
         "alpha_w": float(alpha_w),
         "A_w": float(A_w),
         "C_w_two_fluid": float(C_w),
+        "lower_endpoint_two_fluid": lower_ep_2f,
+        "gw_pref_single_fluid_equiv": float(gw_pref),
         "N_star_univ_80dps": mp.nstr(n_univ, 20),
         "N_star_univ": float(n_univ),
         "invariance_checks": n_checks,
         "max_scale_invariance_err": max(abs(c["N_star"] - float(n_univ)) for c in n_checks),
+        "finite_ir_endpoint_checks": finite_ir_checks,
+        "cancellation_scope_note": (
+            "Exact H_end and T_reh cancellation holds strictly in the asymptotic UV-dominated limit "
+            "k_end / k_eq >> 1 (eps_IR << 1). Retaining the finite lower endpoint k_eq = sqrt(2) k_{r,eq} "
+            "adds +0.25 ln(1 + 2^{alpha_w/2} eps_IR) (strictly positive and H_end-dependent). As "
+            "rho_reh -> rho_end (instant reheating), X -> 2^{alpha_w/2}, the stiff era vanishes, and "
+            "the GW bound ceases to constrain N_*."
+        ),
     }
 
 
@@ -456,82 +499,150 @@ def arb_certify_pv_identities() -> dict:
     }
 
 
-def integrate_pv_late_time(alpha: float, phi_f: float, data: dict, lcdm_ref: dict) -> dict:
-    """Integrate exact PV inverse-power tail V(phi) = V0 / phi^alpha (in M_Pl=1) from z=1e5 to z=0
-    and evaluate exact DESI DR2 + CMBcomp + Union3 chi^2 at the LCDM baseline (wb, wbc, h).
+def pv_model_specific_gw_bound(p: float, gw_info: dict, A_s: float = 2.1e-9) -> dict:
+    """Self-consistent N_max for monomial V ~ |phi|^{2p} with w = 1 kination,
+    model-specific ln(H_*/H_end) = 0.5*ln(2/(3-eps_*)) + (p/2)*ln((2N+p)/p),
+    and exact finite lower endpoint k_eq = sqrt(2) k_{r,eq} of the GW integral.
     """
-    wb, wbc, h = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
-    Om = (wbc + cl.OMEGA_NU_MASS) / (h * h)
-    Or = cl.OMEGA_R_TOT / (h * h)
-    Ode0 = 1.0 - Om - Or
-    N0 = -math.log(1.0 + 1.0e5)
+    N_univ = gw_info["N_star_univ"]
+    gw_pref = gw_info["gw_pref_single_fluid_equiv"]
+    lower_ep = gw_info["lower_endpoint_two_fluid"]
+    dneff_max = gw_info["dneff_max"]
+    g_star = gw_info["g_star"]
+    N_cur = N_univ + 1.0
+    for _ in range(40):
+        eps_s = p / (2.0 * N_cur + p)
+        ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_s)) + 0.5 * p * math.log((2.0 * N_cur + p) / p)
+        H_star = math.sqrt(8.0 * math.pi * math.pi * A_s * eps_s) * M_PL_RED_GEV
+        H_end = H_star / math.exp(ln_hs_he)
+        rho_e = 3.0 * H_end * H_end * M_PL_RED_GEV * M_PL_RED_GEV
+        eps_ir = gw_pref * (rho_e / (M_PL_RED_GEV ** 4)) / (K_DNEFF * dneff_max)
+        dn_ir = 0.25 * math.log1p(lower_ep * eps_ir)
+        N_next = N_univ + ln_hs_he + dn_ir
+        if abs(N_next - N_cur) < 1e-13:
+            N_cur = N_next
+            break
+        N_cur = N_next
+    eps_s = p / (2.0 * N_cur + p)
+    ns_v = 1.0 - (p + 1.0) / (N_cur + 0.5 * p)
+    r_v = 16.0 * eps_s
+    ln_hs_he = 0.5 * math.log(2.0 / (3.0 - eps_s)) + 0.5 * p * math.log((2.0 * N_cur + p) / p)
+    H_star = math.sqrt(8.0 * math.pi * math.pi * A_s * eps_s) * M_PL_RED_GEV
+    H_end = H_star / math.exp(ln_hs_he)
+    rho_e = 3.0 * H_end * H_end * M_PL_RED_GEV * M_PL_RED_GEV
+    eps_ir = gw_pref * (rho_e / (M_PL_RED_GEV ** 4)) / (K_DNEFF * dneff_max)
+    dn_ir = 0.25 * math.log1p(lower_ep * eps_ir)
+    rho_r = rho_e / ((lower_ep + 1.0 / eps_ir) ** 3.0)
+    T_reh_min = (rho_r * 30.0 / (math.pi ** 2 * g_star)) ** 0.25
+    return {
+        "p": p,
+        "N_max": N_cur,
+        "ln_Hstar_over_Hend": ln_hs_he,
+        "delta_N_IR_two_fluid": dn_ir,
+        "eps_IR": eps_ir,
+        "ns": ns_v,
+        "r": r_v,
+        "r_over_BK18": r_v / R_BK18_LIM,
+        "z_PACTLB": (ns_v - NS_PACTLB_MEAN) / NS_PACTLB_SIG,
+        "H_star_GeV": H_star,
+        "H_end_GeV": H_end,
+        "T_reh_min_GeV": T_reh_min,
+        "dneff_GW_at_bound": dneff_max,
+    }
 
-    def solve_for_v0(v0: float):
-        def rhs(N, y):
+
+def integrate_pv_late_time(alpha: float, phi_f: float, data: dict, lcdm_ref: dict) -> dict:
+    """Independently normalized late-time shape fit of PV inverse-power tail V(phi) = V0 / phi^alpha
+    (in M_Pl = 1, where 3 M_Pl^2 H0^2 = 3 H0^2) from z = 1e5 to z = 0 against DESI DR2 + CMBcomp + Union3.
+    Re-solves v0_norm = V0 / (3 M_Pl^2 H0^2) to match Omega_DE,0 at every trial cosmology (wb, wbc, h);
+    decouples late-time V0 (i.e. M in PV Eq. 5) from inflationary lambda.
+    """
+    wb0, wbc0, h0 = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
+    N0 = -math.log(1.0 + 1.0e5)
+    Ns = np.linspace(N0, 0.0, 2000)
+
+    def solve_cosmo(wb: float, wbc: float, h: float):
+        Om = (wbc + cl.OMEGA_NU_MASS) / (h * h)
+        Or = cl.OMEGA_R_TOT / (h * h)
+        Ode0 = 1.0 - Om - Or
+
+        def shoot_res(v0: float):
+            def rhs(N, y):
+                p, dp = y
+                e3 = math.exp(-3.0 * N)
+                e4 = e3 * math.exp(-N)
+                vp = v0 * (p ** (-alpha))
+                dvp = (-3.0 * alpha) * v0 * (p ** (-alpha - 1.0))
+                E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
+                damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
+                return [dp, -damp * dp - dvp / E2]
+            sol = solve_ivp(rhs, (N0, 0.0), [phi_f, 0.0], method="DOP853", rtol=1e-11, atol=1e-13, max_step=0.05)
+            p, dp = sol.y[0, -1], sol.y[1, -1]
+            vp = v0 * (p ** (-alpha))
+            E2 = (Or + Om + vp) / (1.0 - dp * dp / 6.0)
+            kin = E2 * dp * dp / 6.0
+            return (kin + vp) / E2 - Ode0
+
+        v0_init = Ode0 * (phi_f ** alpha)
+        v0_opt = brentq(shoot_res, 0.5 * v0_init, 5.0 * v0_init, xtol=1e-12, rtol=1e-12)
+
+        def rhs_vec(N, y):
             p, dp = y
             e3 = math.exp(-3.0 * N)
             e4 = e3 * math.exp(-N)
-            vp = v0 * (p ** (-alpha))
-            dvp = (-3.0 * alpha) * v0 * (p ** (-alpha - 1.0))
+            vp = v0_opt * (p ** (-alpha))
+            dvp = (-3.0 * alpha) * v0_opt * (p ** (-alpha - 1.0))
             E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
             damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
             return [dp, -damp * dp - dvp / E2]
-        sol = solve_ivp(rhs, (N0, 0.0), [phi_f, 0.0], method="DOP853", rtol=1e-11, atol=1e-13, max_step=0.05)
-        p, dp = sol.y[0, -1], sol.y[1, -1]
-        vp = v0 * (p ** (-alpha))
-        E2 = (Or + Om + vp) / (1.0 - dp * dp / 6.0)
-        kin = E2 * dp * dp / 6.0
-        Om_phi = (kin + vp) / E2
-        return sol, Om_phi - Ode0, E2, (kin - vp) / (kin + vp)
 
-    v0_init = Ode0 * (phi_f ** alpha)
-    v0_opt = brentq(lambda v: solve_for_v0(v)[1], 0.5 * v0_init, 5.0 * v0_init, xtol=1e-13, rtol=1e-13)
-    sol, _, E2_0, w0 = solve_for_v0(v0_opt)
-    # Build dense evaluation on N in [-2.5, 0.0] (z in [0, 11.18])
-    Ns = np.linspace(N0, 0.0, 2000)
-    def rhs_vec(N, y):
-        p, dp = y
-        e3 = math.exp(-3.0 * N)
-        e4 = e3 * math.exp(-N)
-        vp = v0_opt * (p ** (-alpha))
-        dvp = (-3.0 * alpha) * v0_opt * (p ** (-alpha - 1.0))
-        E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
-        damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
-        return [dp, -damp * dp - dvp / E2]
-    sol_d = solve_ivp(rhs_vec, (N0, 0.0), [phi_f, 0.0], t_eval=Ns, method="DOP853", rtol=1e-11, atol=1e-13)
-    ps, dps = sol_d.y[0], sol_d.y[1]
-    e3s = np.exp(-3.0 * Ns)
-    e4s = np.exp(-4.0 * Ns)
-    vps = v0_opt * (ps ** (-alpha))
-    E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
-    rhophi = E2s * dps * dps / 6.0 + vps
-    f_de_grid = rhophi / rhophi[-1]
-    interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
+        sol_d = solve_ivp(rhs_vec, (N0, 0.0), [phi_f, 0.0], t_eval=Ns, method="DOP853", rtol=1e-11, atol=1e-13)
+        ps, dps = sol_d.y[0], sol_d.y[1]
+        e3s = np.exp(-3.0 * Ns)
+        e4s = np.exp(-4.0 * Ns)
+        vps = v0_opt * (ps ** (-alpha))
+        E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
+        rhophi = E2s * dps * dps / 6.0 + vps
+        f_de_grid = rhophi / rhophi[-1]
+        interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
 
-    def f_de_z(z):
-        z_a = np.asarray(z, dtype=float)
-        n_a = -np.log(1.0 + z_a)
-        return np.where(n_a < N0, f_de_grid[0], interp_fde(np.clip(n_a, N0, 0.0)))
+        def f_de_z(z):
+            z_a = np.asarray(z, dtype=float)
+            n_a = -np.log(1.0 + z_a)
+            return np.where(n_a < N0, f_de_grid[0], interp_fde(np.clip(n_a, N0, 0.0)))
 
-    # Compute w(a) near a=1 for effective wa = -dw/da|_{a=1}
-    dphi0 = dps[-1]
-    # Exact dw/dN = (1 - w) * (-3*(1+w) - sqrt(6) * (V'/V) * dphi/sqrt(6)) -> finite diff from last 2 points
-    def w_at_N(i):
-        k = E2s[i] * dps[i] ** 2 / 6.0
-        v = vps[i]
-        return float((k - v) / (k + v))
-    w_m1 = w_at_N(-2)
-    wa_eff = -(w0 - w_m1) / (Ns[-1] - Ns[-2])
-    lik = cl.profile_chi2_tabulated_fde(f_de_z, [wb, wbc, h], data, use_union3=True)
+        lik = cl.chi2_tabulated_fde(f_de_z, wb, wbc, h, data, use_union3=True)
+        k0 = E2s[-1] * dps[-1] ** 2 / 6.0
+        w0 = float((k0 - vps[-1]) / (k0 + vps[-1]))
+        km1 = E2s[-2] * dps[-2] ** 2 / 6.0
+        wm1 = float((km1 - vps[-2]) / (km1 + vps[-2]))
+        wa_eff = -(w0 - wm1) / (Ns[-1] - Ns[-2])
+        return lik, v0_opt, float(ps[-1]), float(dps[-1]), w0, float(wa_eff), float(math.sqrt(E2s[-1]) - 1.0)
+
+    from scipy.optimize import minimize
+
+    def obj(params):
+        wb, wbc, h = params
+        if not (0.018 < wb < 0.028 and 0.08 < wbc < 0.20 and 0.45 < h < 0.90):
+            return 1e12
+        return solve_cosmo(wb, wbc, h)[0]["chi2_tot"]
+
+    res_opt = minimize(obj, [wb0, wbc0, h0], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 600})
+    wb_b, wbc_b, h_b = [float(x) for x in res_opt.x]
+    lik, v0_opt, phi0, dphi0, w0, wa_eff, e0m1 = solve_cosmo(wb_b, wbc_b, h_b)
     return {
+        "fit_mode": "independently_normalized_shape_fit_reshot_per_trial_cosmology",
         "alpha": alpha,
         "phi_f_MPl": phi_f,
         "v0_norm": float(v0_opt),
-        "phi_0_MPl": float(ps[-1]),
-        "dphi_0_MPl": float(dphi0),
-        "w0": float(w0),
-        "wa_eff": float(wa_eff),
-        "E0_minus_1": float(math.sqrt(E2_0) - 1.0),
+        "phi_0_MPl": phi0,
+        "dphi_0_MPl": dphi0,
+        "w0": w0,
+        "wa_eff": wa_eff,
+        "E0_minus_1": e0m1,
+        "best_wb": wb_b,
+        "best_wbc": wbc_b,
+        "best_h": h_b,
         "chi2_tot": lik["chi2_tot"],
         "dchi2_vs_LCDM": lik["chi2_tot"] - lcdm_ref["chi2"],
     }
@@ -545,6 +656,26 @@ def main():
 
     sym_audit = pv_symbolic_audit()
     arb_cert = arb_certify_pv_identities()
+
+    # Model-specific Hubble-ratio + finite-IR-endpoint GW bounds for quartic PV (p=2) and generalized |phi|^{2p}
+    pv_q_strict = pv_model_specific_gw_bound(2.0, gw_strict)
+    pv_q_cons = pv_model_specific_gw_bound(2.0, gw_cons)
+    # Solve simultaneously for (p_max, N_max) where r(p_max, N_max) = R_BK18_LIM
+    gen_model_specific = []
+    for label, gwi in [("strict_0p1374", gw_strict), ("cons_0p17", gw_cons)]:
+        p_hi = brentq(lambda pv: pv_model_specific_gw_bound(pv, gwi)["r"] - R_BK18_LIM, 0.10, 0.50, xtol=1e-12)
+        row = pv_model_specific_gw_bound(p_hi, gwi)
+        row["bound"] = label
+        row["power_2p_max"] = 2.0 * p_hi
+        row["inside_PACTLB_2sigma"] = bool(abs(row["z_PACTLB"]) <= 2.0)
+        row["inside_PACTLB_1sigma"] = bool(abs(row["z_PACTLB"]) <= 1.0)
+        gen_model_specific.append(row)
+
+    model_specific_gw = {
+        "quartic_strict_0p1374": pv_q_strict,
+        "quartic_cons_0p17": pv_q_cons,
+        "generalized_bk18_boundary": gen_model_specific,
+    }
 
     data = cl.load_bundle()
     fits = cl.fit_cpl_and_lcdm(data, use_union3=True)
@@ -586,6 +717,7 @@ def main():
         "gw_ceiling_w1_cons_0p17": gw_cons,
         "gw_ceiling_w1_bbn_0p29": gw_bbn,
         "pv_symbolic_and_pdf_audit": sym_audit,
+        "model_specific_gw_bounds": model_specific_gw,
         "arb_certificate": arb_cert,
         "pv_late_time_ode": pv_ode,
         "cpp_benchmark_PV_A4": cpp_bench,

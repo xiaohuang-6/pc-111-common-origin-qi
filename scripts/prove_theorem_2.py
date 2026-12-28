@@ -123,6 +123,13 @@ def inflation_exclusion_analysis() -> dict:
         "eta_peak_sym": str(eta_peak),
         "dN_left_residual": str(dN_check),
         "right_branch_no_go_sqrt2": math.sqrt(2.0),
+        "assumptions": {
+            "potential": "Printed Eq. (2) V_chi = V_0 (chi/M_P)^2 exp(-gamma_chi chi/M_P) in the Einstein frame",
+            "graceful_exit": "Standard single-field canonical slow-roll exit eps_V = 1 (no auxiliary waterfall or modified kinetic term)",
+            "right_branch_tracking": "Copeland-Liddle-Wands (1998) asymptotic exponential tail acceleration w_inf < -1/3 iff gamma_chi < sqrt(2)",
+            "left_branch_reheating": "Harmonic well V_HO = (V_0/M_P^2) chi^2 implies w_reh = 0 and standard horizon matching N_* <= 57.5; non-harmonic stiff reheating (e.g. N_* = 60-65) softens the P-ACT-LB tilt pull to -2.42 to -1.52 sigma",
+            "branch_connectivity": "Left-branch inflation (0 < x < 2/gamma_chi) rolls toward the minimum x = 0, not across the maximum x = 2/gamma_chi onto the right-branch tail (x > 2/gamma_chi); any right-branch ODE check is a separate matched-gamma shape benchmark",
+        },
         "bk18_boundary_by_Nstar": bk18_boundary,
         "sample_curve_N55": sample_55,
     }
@@ -230,24 +237,40 @@ def quantum_and_dicke_audit() -> dict:
 
     dicke_runs = [run_dicke_py(J) for J in [10, 25, 50, 100]]
 
-    # 5. Fifth-force / equivalence principle bound on |gamma_J| via Eq. (14): alpha_0 = sqrt(8 pi) gamma_J
-    # For a light scalar (m_eff ~ H_0) with L_int = + (gamma_J b_3 alpha_s / (16 pi M_P)) chi G^a_{mu nu} G^{a mu nu}:
-    # Damour-Donoghue (2010) arXiv:1007.2792 Eq. (12)-(14): QCD trace anomaly sets nucleon mass sensitivity
-    # d_g = (alpha_0_eff / (1)) where Delta m_N / m_N ~ 1 * (d_g * chi / M_P).
-    # In Damour-Donoghue notation: L_int = (d_g / (4 g_3) * beta_3) (chi / M_P) G^2 = - (b_3 alpha_s / (8 pi)) * d_g * (chi/M_P) G^2.
-    # Comparing to KOY25 App: L_int = + (gamma_J / 2) * (b_3 alpha_s / (8 pi)) * (chi / M_P) G^2 => |d_g| = |gamma_J| / 2 (up to convention factor sqrt(2)!).
-    # MICROSCOPE final result (Touboul et al. 2022, PRL 129, 121102): eta(Ti, Pt) = (-1.5 +- 2.3 +- 1.5)e-15 => |eta| < 2.7e-15 (95% CL approx)
-    # Using Delta Q_g(Ti - Pt) = -1.9e-3 (Damour & Donoghue 2010 Table I: Q_g ~ 0.08*B/A - ...), wait conservative |Q_g(Pt)-Q_g(Ti)| ~ 2.0e-3:
-    # |eta| = |d_g^2 * Q_g^avg * Delta Q_g| -> conservative single-coupling bound |d_g| < 1e-4 to 1e-5 => |gamma_J| << 1e-3 (tightly constrained,
-    # directly contradicting Sec. II.B's claim "essentially no observational constraint on gamma_J"!).
-    # Wait: use exact Damour-Donoghue (2010) Q_hat_m(Ti-Pt) ~ 2.0e-3 for d_g and cite explicitly as order-of-magnitude bound!
-    # Also atomic clock: |d(alpha)/dt / alpha| < 1e-17 yr^-1 (Lange et al. 2021) => with H0 ~ 6.9e-11 yr^-1, |d_e| * |dchi/dN / M_P| < 1.5e-7.
-    # For KOY25 scalar mass m_eff ~ H0, coupling to QCD gluon trace anomaly has d_g ~ gamma_J/2:
-    # eta ~ 2 * d_g * d_g * (Q_g_bar) * (Delta Q_g) => with Q_g_bar ~ 0.8 (gluon share of nucleon mass), Delta Q_g(Ti,Pt) ~ 2.0e-3:
-    eta_lim = 5.0e-15  # conservative 95% CL bound from Touboul et al. 2022 PRL 129, 121102
-    dg_sq_max = eta_lim / (0.8 * 2.0e-3)
-    dg_max = math.sqrt(dg_sq_max)
-    gamma_J_ep_bound = 2.0 * dg_max
+    # 5. Fifth-force / equivalence principle & charge-free Cassini PPN bounds on |gamma_J| via Eq. (14):
+    #    In KOY25 Eq. (12)-(14), A^2(chi) = exp(-alpha_0 chi / (sqrt(8 pi) M_P)), so
+    #    A(chi) = exp(-gamma_J chi / (2 M_P)) = exp(-(gamma_J / sqrt(2)) varphi) with canonical DEF field varphi = chi / (sqrt(2) M_P).
+    #    (a) Charge-assumption-free Cassini PPN bound (Bertotti et al. 2003, Nature 425, 374):
+    #        For a universal conformal coupling to the full trace T = g_{mu nu} T^{mu nu} (no EP violation),
+    #        |gamma_PPN - 1| = 2 alpha_DEF^2 / (1 + alpha_DEF^2) < 2.3e-5 => |alpha_DEF| < 3.39e-3 => |gamma_J| < 4.80e-3.
+    gamma_ppn_lim = 2.3e-5
+    alpha_def_cassini_max = math.sqrt(gamma_ppn_lim / (2.0 - gamma_ppn_lim))
+    gamma_J_cassini_max = math.sqrt(2.0) * alpha_def_cassini_max
+
+    #    (b) Illustrative order-of-magnitude MICROSCOPE EP estimate (Touboul et al. 2022, PRL 129, 121102):
+    #        Only applies if the scalar couples specifically to the gauge trace anomaly (as in Eq. 110) without
+    #        canceling quark/lepton mass couplings, and remains unscreened at m_eff ~ H_0.
+    #        Uses Damour & Donoghue (2010, PRD 82, 084033) Eq. (51) semi-empirical dilaton-charge formula
+    #        Q'_mhat(A, Z) = 0.093 - 0.036/A^{1/3} - 0.020 ((A-2Z)/A)^2 - 1.4e-4 Z(Z-1)/A^{4/3}
+    #        for representative isotopes Ti-48 (Z=22) and Pt-195 (Z=78), giving d_g = gamma_J / sqrt(2) and
+    #        |eta(Ti, Pt)| ~ d_g^2 (1 - Q'_mhat,E) |Q'_mhat(Pt) - Q'_mhat(Ti)| (with Q'_mhat,E ~ 0.08).
+    def q_mhat_dd10(A: float, Z: float) -> float:
+        return 0.093 - 0.036 / (A ** (1.0 / 3.0)) - 0.020 * (((A - 2.0 * Z) / A) ** 2) - 1.4e-4 * Z * (Z - 1.0) / (A ** (4.0 / 3.0))
+
+    def q_e_dd10(A: float, Z: float) -> float:
+        return (-1.4 + 8.2 * Z / A + 7.7 * Z * (Z - 1.0) / (A ** (4.0 / 3.0))) * 1e-4
+
+    q_ti = q_mhat_dd10(48.0, 22.0)
+    q_pt = q_mhat_dd10(195.0, 78.0)
+    dq_mhat = abs(q_pt - q_ti)
+    dq_e = abs(q_e_dd10(195.0, 78.0) - q_e_dd10(48.0, 22.0))
+    eta_lim = 5.0e-15  # conservative 95% CL magnitude from Touboul et al. 2022 PRL 129, 121102
+    one_minus_qe = 0.92
+    dg_dd10_max = math.sqrt(eta_lim / (one_minus_qe * dq_mhat))
+    gamma_J_ep_dd10_max = math.sqrt(2.0) * dg_dd10_max
+    # Also retain sensitivity check under the earlier coarser illustrative pair (Q_g_avg=0.8, Delta_Q=2e-3, |d_g|=|gamma_J|/2)
+    dg_max_alt = math.sqrt(eta_lim / (0.8 * 2.0e-3))
+    gamma_J_ep_alt = 2.0 * dg_max_alt
 
     return {
         "KOY1_Gamma_exact_sym": str(gamma_exact),
@@ -263,69 +286,106 @@ def quantum_and_dicke_audit() -> dict:
         "KOY3_exact_mod2_at_0p01": exact_at_0p01,
         "KOY4_dicke_master_eq_runs": dicke_runs,
         "KOY5_ep_bound_conservative": {
+            "cassini_gamma_ppn_lim": gamma_ppn_lim,
+            "alpha_def_cassini_max": alpha_def_cassini_max,
+            "gamma_J_max_cassini_universal_charge_free": gamma_J_cassini_max,
             "eta_Ti_Pt_lim": eta_lim,
-            "Q_g_avg": 0.8,
-            "Delta_Q_g_Ti_Pt": 2.0e-3,
-            "d_g_max": dg_max,
-            "gamma_J_max_from_eq14_gluon_coupling": gamma_J_ep_bound,
-            "note": "Order-of-magnitude EP bound for a massless/H0-mass dilaton coupled via the QCD trace anomaly (Damour & Donoghue 2010; Touboul et al. 2022), assuming no screening or fine-tuned cancellation.",
+            "Q_mhat_Ti48_DD10": q_ti,
+            "Q_mhat_Pt195_DD10": q_pt,
+            "Delta_Q_mhat_Ti_Pt_DD10": dq_mhat,
+            "Delta_Q_e_Ti_Pt_DD10": dq_e,
+            "one_minus_Q_mhat_Earth": one_minus_qe,
+            "d_g_max": dg_dd10_max,
+            "gamma_J_max_from_eq14_gluon_coupling": gamma_J_ep_dd10_max,
+            "alt_illustrative_Q0p8_dQ2e3_factor2_gamma_J_max": gamma_J_ep_alt,
+            "note": (
+                "Reports both (a) a nuclear-charge-free Cassini PPN bound for a universal conformal coupling "
+                "to the full trace T (|gamma_J| < 4.80e-3), and (b) an illustrative order-of-magnitude "
+                "MICROSCOPE EP estimate (|gamma_J| < 2.02e-6) strictly contingent on unscreened H0-mass "
+                "propagation, pure QCD gauge-anomaly coupling without canceling quark/lepton mass terms "
+                "(noting KOY25 states Eq. 14 holds for a single gauge field), and the semi-empirical "
+                "Damour & Donoghue (2010) Eq. (51) dilaton charges for Ti-48 and Pt-195."
+            ),
         },
         "KOY6_eq100_vs_eq67_coeff_ratio": float(math.sqrt(3.0) / 2.0 / (1.0 / 6.0)),
     }
 
 
 def integrate_koy_late_time(gx: float, xf: float, data: dict, lcdm_ref: dict) -> dict:
-    """Integrate KOY25 right-branch tail V(x) = c0 x^2 exp(-gx x) from z=1e5 to z=0."""
-    wb, wbc, h = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
-    Om = (wbc + cl.OMEGA_NU_MASS) / (h * h)
-    Or = cl.OMEGA_R_TOT / (h * h)
-    Ode0 = 1.0 - Om - Or
-    N0 = -math.log(1.0 + 1.0e5)
+    """Independently normalized right-branch shape fit of V(x) = c0 x^2 exp(-gx x) from z=1e5 to z=0.
+    Re-solves c0 = V0 / (3 M_Pl^2 H0^2) to match Omega_DE,0 at every trial cosmology (wb, wbc, h).
+    Note: left-branch inflation (0 < x < 2/gx) rolls to x = 0 and does not dynamically connect
+    to this right-branch tail (x > 2/gx).
+    """
+    from scipy.optimize import minimize
 
-    def run_v0(c0: float):
-        def rhs(N, y):
+    wb0, wbc0, h0 = lcdm_ref["wb"], lcdm_ref["wbc"], lcdm_ref["h"]
+    N0 = -math.log(1.0 + 1.0e5)
+    Ns = np.linspace(N0, 0.0, 2000)
+
+    def solve_cosmo(wb: float, wbc: float, h: float):
+        Om = (wbc + cl.OMEGA_NU_MASS) / (h * h)
+        Or = cl.OMEGA_R_TOT / (h * h)
+        Ode0 = 1.0 - Om - Or
+
+        def shoot_res(c0: float):
+            def rhs(N, y):
+                p, dp = y
+                e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
+                vp = c0 * p * p * math.exp(-gx * p)
+                dvp = 3.0 * vp * (2.0 / p - gx)
+                E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
+                damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
+                return [dp, -damp * dp - dvp / E2]
+            sol = solve_ivp(rhs, (N0, 0.0), [xf, 0.0], method="DOP853", rtol=1e-11, atol=1e-13, max_step=0.05)
+            p, dp = sol.y[0, -1], sol.y[1, -1]
+            vp = c0 * p * p * math.exp(-gx * p)
+            E2 = (Or + Om + vp) / (1.0 - dp * dp / 6.0)
+            kin = E2 * dp * dp / 6.0
+            return (kin + vp) / E2 - Ode0
+
+        c_init = Ode0 / (xf * xf * math.exp(-gx * xf))
+        c_opt = brentq(shoot_res, 0.5 * c_init, 8.0 * c_init, xtol=1e-12, rtol=1e-12)
+
+        def rhs_vec(N, y):
             p, dp = y
             e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
-            vp = c0 * p * p * math.exp(-gx * p)
+            vp = c_opt * p * p * math.exp(-gx * p)
             dvp = 3.0 * vp * (2.0 / p - gx)
             E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
             damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
             return [dp, -damp * dp - dvp / E2]
-        sol = solve_ivp(rhs, (N0, 0.0), [xf, 0.0], method="DOP853", rtol=1e-11, atol=1e-13, max_step=0.05)
-        p, dp = sol.y[0, -1], sol.y[1, -1]
-        vp = c0 * p * p * math.exp(-gx * p)
-        E2 = (Or + Om + vp) / (1.0 - dp * dp / 6.0)
-        kin = E2 * dp * dp / 6.0
-        return (kin + vp) / E2 - Ode0, E2, (kin - vp) / (kin + vp), p, dp
 
-    c_init = Ode0 / (xf * xf * math.exp(-gx * xf))
-    c_opt = brentq(lambda c: run_v0(c)[0], 0.5 * c_init, 8.0 * c_init, xtol=1e-13, rtol=1e-13)
-    _, E2_0, w0, p0, dp0 = run_v0(c_opt)
+        sd = solve_ivp(rhs_vec, (N0, 0.0), [xf, 0.0], t_eval=Ns, method="DOP853", rtol=1e-11, atol=1e-13)
+        ps, dps = sd.y[0], sd.y[1]
+        e3s, e4s = np.exp(-3.0 * Ns), np.exp(-4.0 * Ns)
+        vps = c_opt * ps * ps * np.exp(-gx * ps)
+        E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
+        rhophi = E2s * dps * dps / 6.0 + vps
+        f_de_grid = rhophi / rhophi[-1]
+        interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
+        lik = cl.chi2_tabulated_fde(
+            lambda z: np.where(-np.log(1.0 + np.asarray(z)) < N0, f_de_grid[0], interp_fde(np.clip(-np.log(1.0 + np.asarray(z)), N0, 0.0))),
+            wb, wbc, h, data, use_union3=True,
+        )
+        k0 = E2s[-1] * dps[-1] ** 2 / 6.0
+        w0 = float((k0 - vps[-1]) / (k0 + vps[-1]))
+        return lik, float(ps[-1]), float(dps[-1]), w0
 
-    Ns = np.linspace(N0, 0.0, 2000)
-    def rhs_vec(N, y):
-        p, dp = y
-        e3, e4 = math.exp(-3.0 * N), math.exp(-4.0 * N)
-        vp = c_opt * p * p * math.exp(-gx * p)
-        dvp = 3.0 * vp * (2.0 / p - gx)
-        E2 = (Or * e4 + Om * e3 + vp) / (1.0 - dp * dp / 6.0)
-        damp = 3.0 - 0.5 * dp * dp - (2.0 * Or * e4 + 1.5 * Om * e3) / E2
-        return [dp, -damp * dp - dvp / E2]
-    sd = solve_ivp(rhs_vec, (N0, 0.0), [xf, 0.0], t_eval=Ns, method="DOP853", rtol=1e-11, atol=1e-13)
-    ps, dps = sd.y[0], sd.y[1]
-    e3s, e4s = np.exp(-3.0 * Ns), np.exp(-4.0 * Ns)
-    vps = c_opt * ps * ps * np.exp(-gx * ps)
-    E2s = (Or * e4s + Om * e3s + vps) / (1.0 - dps * dps / 6.0)
-    rhophi = E2s * dps * dps / 6.0 + vps
-    f_de_grid = rhophi / rhophi[-1]
-    interp_fde = interp1d(Ns, f_de_grid, kind="cubic", bounds_error=False, fill_value=(f_de_grid[0], 1.0))
-    lik = cl.profile_chi2_tabulated_fde(
-        lambda z: np.where(-np.log(1.0 + np.asarray(z)) < N0, f_de_grid[0], interp_fde(np.clip(-np.log(1.0 + np.asarray(z)), N0, 0.0))),
-        [wb, wbc, h], data, use_union3=True
-    )
+    def obj(params):
+        wb, wbc, h = params
+        if not (0.018 < wb < 0.028 and 0.08 < wbc < 0.20 and 0.45 < h < 0.90):
+            return 1e12
+        return solve_cosmo(wb, wbc, h)[0]["chi2_tot"]
+
+    res_opt = minimize(obj, [wb0, wbc0, h0], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 600})
+    wb_b, wbc_b, h_b = [float(x) for x in res_opt.x]
+    lik, p0, dp0, w0 = solve_cosmo(wb_b, wbc_b, h_b)
     return {
-        "gamma_chi": gx, "x_f": xf, "x_0": float(p0), "dx_0": float(dp0),
-        "w0": float(w0), "w_inf_asymptotic": -1.0 + gx * gx / 3.0 if gx < math.sqrt(3.0) else 0.0,
+        "fit_mode": "independently_normalized_right_branch_shape_fit_reshot_per_trial_cosmology",
+        "gamma_chi": gx, "x_f": xf, "x_0": p0, "dx_0": dp0,
+        "w0": w0, "w_inf_asymptotic": -1.0 + gx * gx / 3.0 if gx < math.sqrt(3.0) else 0.0,
+        "best_wb": wb_b, "best_wbc": wbc_b, "best_h": h_b,
         "chi2_tot": lik["chi2_tot"], "dchi2_vs_LCDM": lik["chi2_tot"] - lcdm_ref["chi2"],
     }
 
@@ -336,8 +396,9 @@ def main():
     data = cl.load_bundle()
     lcdm_ref = cl.fit_cpl_and_lcdm(data, use_union3=True)["LCDM"]
 
+    gmin_55 = [r["gamma_min_BK18"] for r in infl["bk18_boundary_by_Nstar"] if r["N_star"] == 55.0][0]
     late_runs = []
-    for gx, xf in [(0.115, 25.0), (0.5, 10.0), (1.0, 6.0), (1.4, 5.0)]:
+    for gx, xf in [(gmin_55, 25.0), (0.115, 25.0), (0.5, 10.0), (1.0, 6.0), (1.4, 5.0)]:
         late_runs.append(integrate_koy_late_time(gx, xf, data, lcdm_ref))
 
     # C++17 benchmark (Om=0.305, Or=9e-5, gx=0.5, xf=10.0)
@@ -377,7 +438,8 @@ def main():
     print(f"  Gamma_exact / Gamma_eq9 = {q_audit['KOY1_Gamma_exact_over_eq9_ratio']:.6f}")
     print(f"  Arb Im ln(1+E2) at u=0.5 = {q_audit['KOY2_arb_im_ln_u0p5']} (>0 => Re<dV> > 0!)")
     print(f"  Dicke J=100: ratio_to_lnNs/Ns = {q_audit['KOY4_dicke_master_eq_runs'][-1]['ratio_ode_to_correct']:.4f}, ratio_to_eq93 = {q_audit['KOY4_dicke_master_eq_runs'][-1]['ratio_ode_to_eq93']:.2f}")
-    print(f"  EP bound |gamma_J| < {q_audit['KOY5_ep_bound_conservative']['gamma_J_max_from_eq14_gluon_coupling']:.4e}")
+    print(f"  Cassini charge-free bound |gamma_J| < {q_audit['KOY5_ep_bound_conservative']['gamma_J_max_cassini_universal_charge_free']:.4e}")
+    print(f"  Illustrative DD10 EP bound |gamma_J| < {q_audit['KOY5_ep_bound_conservative']['gamma_J_max_from_eq14_gluon_coupling']:.4e}")
 
 
 if __name__ == "__main__":
